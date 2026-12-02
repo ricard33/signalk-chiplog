@@ -373,6 +373,41 @@ export const MESSAGES = {
     'manoeuvre.watch_change': 'Watch change',
     'manoeuvre.weather_observation': 'Weather observation',
 
+    'event.readingsDiscarded': 'Discarded as erroneous: {measure}, up to {max} (readings: {count})',
+    'event.positionsRemoved': 'Erroneous track points removed: {count}',
+    'readings.title': 'Erroneous readings',
+    'readings.hint':
+      'A sensor glitch can set a record that never was. Check what looks suspect and discard it: the correction is noted in the log, and can be undone there.',
+    'readings.none': 'Nothing looks suspect.',
+    'readings.show': 'Show on the map',
+    'readings.discard': 'Discard',
+    'readings.remove': 'Remove',
+    'readings.manual': 'Discard readings by hand',
+    'readings.what': 'Reading',
+    'readings.from': 'From',
+    'readings.to': 'To',
+    'readings.above': 'Only above (knots, optional)',
+    'readings.nothing': 'No reading matches.',
+    'readings.confirm': 'Discard {measure}? Readings concerned: {count}, up to {max}.',
+    'readings.confirmPosition':
+      'Remove track points? Points and positions concerned: {count}. The distance is worked out again.',
+    'readings.suspect': '{measure} {value}, usually around {typical} (readings: {count})',
+    'readings.suspectPosition': 'Position jump at {speed} (points: {count})',
+    'readings.measure.trueWind': 'True wind',
+    'readings.measure.apparentWind': 'Apparent wind',
+    'readings.measure.speed': 'Speed over ground',
+    'readings.measure.waterSpeed': 'Speed through water',
+    'readings.measure.position': 'Position',
+    'readings.search': 'Search this period',
+    'readings.searchHint':
+      'Look through every passage of the period for wind, speeds and positions that stand out.',
+    'readings.truncated': 'Only the first results are listed: narrow the period to see the others.',
+    'readings.undo': 'Undo this correction',
+    'readings.undoConfirm': 'Undo this correction? The discarded readings come back.',
+    'readings.forgetConfirm':
+      'Delete this line? The correction stays, and can no longer be undone.',
+    'readings.showPeak': 'Show where on the map',
+
     'corrections.title': 'Corrections',
     'corrections.renameHint':
       'A name you set is remembered and used for later departures and arrivals nearby.',
@@ -1021,6 +1056,42 @@ export const MESSAGES = {
     'manoeuvre.cast_off': 'Appareillage',
     'manoeuvre.watch_change': 'Changement de quart',
     'manoeuvre.weather_observation': 'Observation météo',
+
+    'event.readingsDiscarded': 'Écarté comme erroné : {measure}, jusqu’à {max} (relevés : {count})',
+    'event.positionsRemoved': 'Points de trace erronés supprimés : {count}',
+    'readings.title': 'Relevés aberrants',
+    'readings.hint':
+      'Un défaut de capteur peut établir un record qui n’a jamais eu lieu. Vérifiez ce qui paraît suspect et écartez-le : la correction est notée au journal, où elle peut être annulée.',
+    'readings.none': 'Rien ne paraît suspect.',
+    'readings.show': 'Voir sur la carte',
+    'readings.discard': 'Écarter',
+    'readings.remove': 'Supprimer',
+    'readings.manual': 'Écarter des relevés à la main',
+    'readings.what': 'Relevé',
+    'readings.from': 'De',
+    'readings.to': 'À',
+    'readings.above': 'Seulement au-dessus de (nœuds, facultatif)',
+    'readings.nothing': 'Aucun relevé ne correspond.',
+    'readings.confirm': 'Écarter : {measure} ? Relevés concernés : {count}, jusqu’à {max}.',
+    'readings.confirmPosition':
+      'Supprimer des points de trace ? Points et positions concernés : {count}. La distance est recalculée.',
+    'readings.suspect': '{measure} {value}, habituellement autour de {typical} (relevés : {count})',
+    'readings.suspectPosition': 'Saut de position à {speed} (points : {count})',
+    'readings.measure.trueWind': 'Vent réel',
+    'readings.measure.apparentWind': 'Vent apparent',
+    'readings.measure.speed': 'Vitesse fond',
+    'readings.measure.waterSpeed': 'Vitesse surface',
+    'readings.measure.position': 'Position',
+    'readings.search': 'Chercher sur la période',
+    'readings.searchHint':
+      'Passe en revue les navigations de la période : vent, vitesses et positions qui détonnent.',
+    'readings.truncated':
+      'Seuls les premiers résultats sont listés : réduisez la période pour voir les autres.',
+    'readings.undo': 'Annuler cette correction',
+    'readings.undoConfirm': 'Annuler cette correction ? Les relevés écartés reviennent.',
+    'readings.forgetConfirm':
+      'Supprimer cette ligne ? La correction reste, sans pouvoir être annulée.',
+    'readings.showPeak': 'Voir l’endroit sur la carte',
 
     'corrections.title': 'Corrections',
     'corrections.renameHint':

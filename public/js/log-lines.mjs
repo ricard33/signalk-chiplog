@@ -201,6 +201,20 @@ export function describeEvent(event, { t, format, manoeuvreLabels = {} }) {
         detail: t('event.headingChange', { heading: format.bearing(payload.heading) })
       };
     case 'manual_correction':
+      if (event.subtype === 'readings') {
+        const values = {
+          measure: t(`readings.measure.${payload.measure}`),
+          count: format.count(payload.count),
+          max: format.speed(payload.max)
+        };
+        return {
+          ...line,
+          detail:
+            payload.measure === 'position'
+              ? t('event.positionsRemoved', values)
+              : t('event.readingsDiscarded', values)
+        };
+      }
       return {
         ...line,
         detail: t('event.correction', {

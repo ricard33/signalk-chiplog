@@ -988,6 +988,34 @@ criteria) and never needs an admin login.
 - **Not in the plugin**: PDF route plans and reports (the app makes them from the data, and keeps none), attachments,
   check-list templates and criteria sets.
 
+### 4.19 Erroneous readings
+
+A sensor glitch — 62 kn of wind on a day that never saw 20 — would otherwise stand as the record of the passage and of
+the whole logbook. Such readings can be found and discarded.
+
+- **Finding them.** A passage page lists what looks suspect in it, and the statistics page searches the passages of its
+  period on demand. The highest speed and wind of a passage also lead to the point of the track where they were seen.
+  - **A wind or speed reading** (true wind, apparent wind, SOG, STW; track points and instrument snapshots together) is
+    suspect when it stands both well above — 15 kn for wind, 5 kn for speeds — and at least twice what was typical
+    within 30 minutes of it (the median; of the whole passage where there are too few neighbours), and the run of such
+    readings lasts no more than 10 minutes — longer is the weather, or the boat, changing.
+  - **A position** is suspect when reaching it and coming back takes more than 30 kn, or three times the passage's
+    typical speed, over more than 100 m, for at most 20 points in a row.
+  - These are only candidates, never discarded by themselves: a real squall can look like one.
+- **By hand too**, for what the search misses (a sensor stuck high for an hour): a kind of reading over a period,
+  optionally only above a value.
+- **Discarding blanks, it never invents.** The reading is emptied, with what is worthless without it (true wind
+  direction with its speed, apparent angle with its speed, COG with SOG); nothing is interpolated. Removing positions
+  deletes the track points, blanks the position of snapshots taken then, and takes the detour out of the distance. A
+  confirmation first says how much is concerned.
+- **Traceable and reversible.** Each correction is a `manual_correction` line in the log, at the time of the first
+  reading concerned, saying what was discarded. It keeps the original values, so it can be **undone** from the log, and
+  it travels with the passage to exports, backups and restores. Deleting the line keeps the correction and forgets the
+  originals. At most 5,000 readings per correction.
+- **Not revisited**: automatic events a bad reading raised (a wind threshold) are deleted by hand like any log line; the
+  departure and arrival positions and the landmarks stay as they are.
+- Discarding and undoing need an administrator, like deleting an instrument reading.
+
 ## 5. Data model and API
 
 The data model has been refined into a precise schema: the authoritative DDL lives in
@@ -1070,6 +1098,7 @@ _(This MVP breakdown is a proposal — to be validated with you before committin
 | MP4 export                                         | WebCodecs H.264 plus a vendored Mediabunny (one self-contained ES module covering encoder and container, MPL-2.0, imported lazily); five shapes up to 1920×1080; `mp4-muxer` was set aside as deprecated and muxer-only; hidden when the browser has no WebCodecs (§4.12)                                                                                                                    |
 | 3D animation view                                  | A switch between the map and a 3D view of the same film: three.js bundled at install time and loaded on demand, tiles as textures on a flat sea, a procedural sailboat or the reader's own `.glb`, heel and sail trim derived from the wind; needs WebGL 2 and falls back to the map (§4.12)                                                                                                 |
 | Companion apps                                     | A versioned API under `/api/v1` with an OpenAPI document, features listed in `GET /state`; plans (with the app's own `companion` object), defects and tanks at arrival in the logbook; the app's records under way as `companion.*` annotations, its preparation in the plan; a change feed kept by database triggers; plans and defects in the online backup, whole like the places (§4.18) |
+| Erroneous readings                                 | Candidates found by comparison with the readings around them, discarded only by the crew; values blanked, never replaced; originals kept on a `manual_correction` line so a correction can be undone (§4.19)                                                                                                                                                                                 |
 
 ### Remaining minor points (non-blocking for starting)
 

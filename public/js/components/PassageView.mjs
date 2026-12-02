@@ -6,11 +6,13 @@ import { batteryName, engineHours, engineName, tankName } from '../log-lines.mjs
 import { elapsedSeconds, ErrorNotice, Loading, PlaceName, passageTitle } from './common.mjs';
 import { CrewCard } from './CrewCard.mjs';
 import { PropulsionStrip } from './PropulsionStrip.mjs';
+import { ReadingsCheck } from './ReadingsCheck.mjs';
 import { TideCard } from './TideCard.mjs';
 import { Timeline } from './Timeline.mjs';
 import { TrackMap } from './TrackMap.mjs';
 import { TrackScrubber } from './TrackScrubber.mjs';
 import { WeatherCard } from './WeatherCard.mjs';
+import { nearestPoint, peakPoint } from '../readings.mjs';
 import { stepDirection } from '../shortcuts.mjs';
 import { trackPoints } from '../track.mjs';
 
@@ -64,7 +66,11 @@ async function loadPassage(id) {
       loadForecast(id, 'tide'),
       loadForecast(id, 'weather')
     ]);
-  const [previous, next] = await Promise.all([findPrevious(entry), findNext(entry)]);
+  const [previous, next, suspects] = await Promise.all([
+    findPrevious(entry),
+    findNext(entry),
+    get(`/readings/suspects?entryId=${id}`)
+  ]);
   return {
     entry,
     track,
@@ -76,7 +82,8 @@ async function loadPassage(id) {
     tide,
     weather,
     previous,
-    next
+    next,
+    suspects: suspects.items
   };
 }
 
@@ -241,6 +248,13 @@ function StepLink({ id, label, shortcut, keyName }) {
     : html`<a href=${`#/passages/${id}`} title=${shortcut} aria-keyshortcuts=${keyName}>${label}</a>`;
 }
 
+function deletionWarning(event) {
+  if (event.type === 'manual_correction' && event.subtype === 'readings') {
+    return 'readings.forgetConfirm';
+  }
+  return event.type === 'sk_alarm' ? 'timeline.deleteAlarmConfirm' : 'timeline.deleteConfirm';
+}
+
 export function PassageView({ id }) {
   const { t, format } = useLocale();
   const [data, setData] = useState(null);
@@ -250,6 +264,7 @@ export function PassageView({ id }) {
   const [version, setVersion] = useState(0);
   // null follows the latest point as new ones arrive; scrubbing pins it.
   const [selectedIndex, setSelectedIndex] = useState(null);
+  const trackCard = useRef(null);
   const active = data?.entry.state === 'active';
   // Only the neighbours of the passage on screen, not of the one just left.
   const shown = data?.entry.id === id ? data.entry : null;
@@ -372,11 +387,15 @@ export function PassageView({ id }) {
       reload();
     });
   const deleteEvent = (event) =>
-    confirm(
-      t(event.type === 'sk_alarm' ? 'timeline.deleteAlarmConfirm' : 'timeline.deleteConfirm')
-    ) &&
+    confirm(t(deletionWarning(event))) &&
     act(async () => {
       await request('DELETE', `/events/${event.id}`);
+      reload();
+    });
+  const revertCorrection = (event) =>
+    confirm(t('readings.undoConfirm')) &&
+    act(async () => {
+      await request('POST', `/events/${event.id}/revert`);
       reload();
     });
   const deleteReading = (reading) =>
@@ -399,6 +418,20 @@ export function PassageView({ id }) {
   const points = trackPoints(data.track);
   const scrubIndex = Math.min(selectedIndex ?? points.length - 1, points.length - 1);
   const boat = points[scrubIndex] ?? null;
+
+  const showPoint = (index) => {
+    if (index !== null) {
+      setSelectedIndex(index);
+      trackCard.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+  // A record figure leads to where the track says it was set.
+  const peakValue = (key, text) => {
+    const index = peakPoint(points, key);
+    return index === null
+      ? text
+      : html`<button type="button" class="link-button fact-link" title=${t('readings.showPeak')} onClick=${() => showPoint(index)}>${text}</button>`;
+  };
 
   return html`
     <div class="passage-nav">
@@ -474,7 +507,7 @@ export function PassageView({ id }) {
         entry.maxSpeed !== null &&
         html`<div>
           <dt>${t('passage.maxSpeed')}</dt>
-          <dd>${format.speed(entry.maxSpeed)}</dd>
+          <dd>${peakValue('sog', format.speed(entry.maxSpeed))}</dd>
         </div>`
       }
       ${
@@ -482,17 +515,18 @@ export function PassageView({ id }) {
         html`<div>
           <dt>${t('passage.maxWind')}</dt>
           <dd>
-            ${
+            ${peakValue(
+              entry.maxWindApparent ? 'aws' : 'tws',
               entry.maxWindApparent
                 ? `${format.speed(entry.maxWindSpeed)} ${t('timeline.apparent')}`
                 : format.speed(entry.maxWindSpeed)
-            }
+            )}
           </dd>
         </div>`
       }
     </dl>
 
-    <section class="card">
+    <section class="card" ref=${trackCard}>
       <header class="card-header">
         <h2>${t('passage.track')}</h2>
         <div class="card-header-actions">
@@ -553,8 +587,17 @@ export function PassageView({ id }) {
         onEditEvent=${editEvent}
         onDelete=${deleteEvent}
         onDeleteReading=${deleteReading}
+        onRevert=${revertCorrection}
       />
     </section>
+
+    <${ReadingsCheck}
+      key=${entry.id}
+      entry=${entry}
+      suspects=${data.suspects}
+      onShow=${(time) => showPoint(nearestPoint(points, time))}
+      onChanged=${reload}
+    />
 
     <section class="card corrections">
       <h2>${t('corrections.title')}</h2>

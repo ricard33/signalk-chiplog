@@ -395,6 +395,11 @@ function seedDemoLogbook(db, { now = Date.now() } = {}) {
       ]);
       segment(id, 'sail', start, at(1, 4, 45));
       segment(id, 'engine', at(1, 4, 45), end, 2100);
+      // A glitch of the anemometer, 62 kn on a quiet night: something to find and discard.
+      db.prepare(
+        `UPDATE track_points SET tws = ? WHERE id =
+           (SELECT id FROM track_points WHERE entry_id = ? AND time >= ? ORDER BY time LIMIT 1)`
+      ).run(62 * KNOT, id, iso(at(1, 0, 40)));
 
       observe(id, 'entry_start', start + MINUTE, points);
       for (let hour = 21; hour <= 29; hour += 1) {

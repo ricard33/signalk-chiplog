@@ -226,6 +226,12 @@ Open **Chiplog** from the Signal K webapps, or `/signalk-chiplog/`. Reading need
   passage, or in the future, is refused, and the departure manoeuvre that opened a passage is moved by changing that
   passage's departure time in **Corrections** below. Under each position, in grey, its bearing and distance from the
   nearest landmark.
+- **Erroneous readings** — a sensor glitch (62 kn of wind on a 20 kn day) need not stand as a record. The passage page
+  lists the wind, speed and position readings that stand out from those around them; **Show on the map** goes there, and
+  clicking the highest speed or wind in the summary does too. **Discard** (administrator) empties the reading — or
+  removes the track points of a position jump and works the distance out again — after saying how much is concerned.
+  What the list misses can be discarded by hand over a period, optionally only above a value. Every correction is noted
+  in the log, where it can be **undone**. The Statistics page searches a whole period for suspects.
 - **Corrections** (read/write access):
   - rename the departure, or the arrival once the passage is closed — a passage in progress has none yet to rename;
   - switch an engine period to sail or back;

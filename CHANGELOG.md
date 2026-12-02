@@ -6,6 +6,14 @@ All notable changes to Chiplog are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Erroneous readings**: wind, speed and position readings that stand out are listed on the passage page and can be
+  searched for over a period from the statistics page. An administrator can discard them — or any kind of reading over a
+  period, optionally above a value — so they no longer set records; removing a position jump corrects the distance. Each
+  correction is noted in the log and can be undone. The highest speed and wind of a passage lead to where the track saw
+  them.
+
 ## [2.19.0] - 2026-11-18
 
 ### Added

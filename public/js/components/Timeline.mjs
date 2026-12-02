@@ -72,13 +72,14 @@ export function EventRemark({ event, manoeuvreLabels }) {
 // every line — an alarm (`sk_alarm`) takes its paired line, the raise or the
 // clearing, with it (lib/events.js `pairedAlarmEvent`). The server decides who
 // may: an administrator for a reading, whoever has write access for a line.
-function EventLine({ event, bounds, manoeuvreLabels, busy, onEditEvent, onDelete }) {
+function EventLine({ event, bounds, manoeuvreLabels, busy, onEditEvent, onDelete, onRevert }) {
   const { t, format } = useLocale();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(event.comment ?? '');
   const [when, setWhen] = useState(() => format.dateTimeInput(event.time));
   const field = useRef(null);
   const retimeable = EDITABLE_EVENT_TYPES.includes(event.type);
+  const revertible = event.type === 'manual_correction' && event.subtype === 'readings';
 
   useEffect(() => {
     if (!editing) {
@@ -143,6 +144,15 @@ function EventLine({ event, bounds, manoeuvreLabels, busy, onEditEvent, onDelete
   return html`
     <${EventRemark} event=${event} manoeuvreLabels=${manoeuvreLabels} />
     <div class="timeline-actions">
+      ${
+        revertible &&
+        html`<${IconButton}
+          icon="undo"
+          label=${t('readings.undo')}
+          disabled=${busy}
+          onClick=${() => onRevert(event)}
+        />`
+      }
       <${IconButton}
         icon="edit"
         label=${t('common.edit')}
@@ -169,7 +179,8 @@ export function Timeline({
   busy,
   onEditEvent,
   onDelete,
-  onDeleteReading
+  onDeleteReading,
+  onRevert
 }) {
   const { t, format } = useLocale();
   const rows = buildRows(events, observations);
@@ -254,6 +265,7 @@ export function Timeline({
                           busy=${busy}
                           onEditEvent=${onEditEvent}
                           onDelete=${onDelete}
+                          onRevert=${onRevert}
                         />`
                       : html`<span class="muted">${t(`observation.${readings.reason}`)}</span>
                           <div class="timeline-actions">

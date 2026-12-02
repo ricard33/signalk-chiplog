@@ -135,6 +135,12 @@ describe('demo logbook', () => {
     );
     assert.equal(body.count, 4);
     assert.ok(body.longestNonStop.distance > 0);
+    const suspects = await ctx.request('GET', '/readings/suspects');
+    assert.deepEqual(
+      suspects.body.items.map((suspect) => suspect.measure),
+      ['trueWind'],
+      'one glitch to discard, and no false alarm'
+    );
     for (const [ranking, passages] of Object.entries(body.top)) {
       assert.ok(passages.length > 0, ranking);
     }

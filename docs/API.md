@@ -1254,6 +1254,35 @@ the identity of the one restored, and its passages their ids (SPEC §4.17).
 this logbook already holds passages — unless it is that very restore, cut short, being carried on with — and
 `409 restore_running` while one is under way.
 
+## Erroneous readings
+
+Finding and discarding bad sensor readings (SPEC §4.19). These serve the webapp and are not part of `/api/v1`.
+
+### `GET /readings/suspects` — `readonly`
+
+Readings that stand out, of one passage (`entryId`) or of the passages in a range (`from`, `to`, matched on
+`startTime`), newest passage first: `{ items, truncated }`, at most 200 items. Each item is a run of consecutive suspect
+readings: `entryId`, `startPlaceName`, `endPlaceName`, `endTime`, `measure` (`trueWind`, `apparentWind`, `speed`,
+`waterSpeed` or `position`), `from`, `to`, `count`, and at its worst `time`, `value` (m/s; for `position`, the speed the
+jump would take), `typical` (m/s, `null` for `position`) and `position`. Track points and instrument snapshots are both
+counted.
+
+### `POST /entries/:id/corrections` — admin
+
+Body: `measure`, `from`, `to` (both included), optionally `above` (m/s: only readings over it; not for `position`) and
+`preview`. Blanks the readings of `measure` — `tws` and `twd`, `aws` and `awa`, `sog` and `cog`, or `stw` — in track
+points and instrument snapshots. `position` deletes the track points, blanks the position of the snapshots and adjusts
+the entry's distance. Answers `{ measure, count, max, eventId, distance }`; with `preview: true`,
+`{ measure, count, max }` and nothing is written. The correction is logged as a `manual_correction` event, subtype
+`readings`, holding the original values. `409 nothing_to_correct` when nothing matches, `409 correction_too_large` over
+5,000 readings.
+
+### `POST /events/:id/revert` — admin
+
+Undoes such a correction: values still blank are restored, removed points return, the distance is adjusted and the event
+is deleted. `204`. `409 not_revertible` for any other event; `409 revert_blocked` when track points whose values it
+restores have since been removed — undo that removal first.
+
 ## Retrospective analysis
 
 Reconstructs passages for a past date range from the boat's recorded history — the server's own History API provider, or

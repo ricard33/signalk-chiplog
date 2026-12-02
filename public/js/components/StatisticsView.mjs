@@ -1,6 +1,7 @@
 import { html, useEffect, useState } from '../../vendor/preact-htm.mjs';
 import { get } from '../api.mjs';
 import { useLocale } from '../context.mjs';
+import { describeSuspect } from '../readings.mjs';
 import {
   activePreset,
   countryName,
@@ -193,6 +194,57 @@ function Rankings({ top }) {
   `;
 }
 
+// What could be wrong with the figures above (SPEC §4.19), searched on demand:
+// it reads every track of the period.
+function SuspectSearch({ query }) {
+  const { t, format } = useLocale();
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const search = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      setResult(await get(`/readings/suspects${query ? `?${query}` : ''}`));
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return html`
+    <section class="card readings-check">
+      <h2>${t('readings.title')}</h2>
+      <p class="muted">${t('readings.searchHint')}</p>
+      <${ErrorNotice} error=${error} />
+      <button type="button" disabled=${busy} onClick=${search}>${t('readings.search')}</button>
+      ${busy && html`<${Loading} />`}
+      ${
+        result &&
+        !busy &&
+        (result.items.length === 0
+          ? html`<p class="muted">${t('readings.none')}</p>`
+          : html`<ul class="suspects">
+                ${result.items.map(
+                  (
+                    suspect
+                  ) => html`<li key=${`${suspect.entryId} ${suspect.measure} ${suspect.from}`}>
+                    <span>
+                      <a href=${`#/passages/${suspect.entryId}`}>${passageTitle(suspect, t)}</a>
+                      <span class="muted">${` · ${format.date(suspect.time)} ${format.time(suspect.time)}`}</span>
+                    </span>
+                    <span>${describeSuspect(suspect, { t, format })}</span>
+                  </li>`
+                )}
+              </ul>
+              ${result.truncated && html`<p class="muted">${t('readings.truncated')}</p>`}`)
+      }
+    </section>
+  `;
+}
+
 export function StatisticsView() {
   const { t } = useLocale();
   const [range, setRange] = useState({ from: '', to: '' });
@@ -240,6 +292,7 @@ export function StatisticsView() {
                     <${Countries} countries=${stats.countries} />
                   </div>
                   <${Rankings} top=${stats.top} />
+                  <${SuspectSearch} key=${`${from}/${to}`} query=${rangeQuery(from, to)} />
                 `
           }
         </div>

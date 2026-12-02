@@ -1446,3 +1446,52 @@ button.preset-on {
     grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
   }
 }
+
+/* Erroneous readings (SPEC §4.19). */
+.suspects {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
+
+.suspects li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.suspect-actions {
+  display: flex;
+  gap: 1rem;
+}
+
+.readings-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.readings-form select {
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.readings-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+button.fact-link {
+  font: inherit;
+  padding: 0;
+}

@@ -92,6 +92,8 @@ export function createFormatter({ locale, units, timeZone }) {
   return {
     speed: (mps) =>
       missing(mps) ? '' : `${oneDecimal.format(mps * KNOTS_PER_MPS)} ${units.knots}`,
+    // And back, for a speed the reader types.
+    fromKnots: (knots) => knots / KNOTS_PER_MPS,
     distance: (metres) =>
       missing(metres) ? '' : `${oneDecimal.format(metres / METRES_PER_NM)} ${units.nauticalMiles}`,
     // A short range, as a sailor gives one: metres close in -- "0.1 nm" says

@@ -71,6 +71,10 @@ access level, so add a route to both. A field added to a request body is refused
 `lib/database.js`, migration 24). A migration that rebuilds a followed table (`events`, to widen its CHECK) drops its
 triggers and must create them again; a newly followed table needs its own migration.
 
+`lib/readings.js` finds erroneous sensor readings and discards them (SPEC §4.19): it blanks values rather than replacing
+them, and keeps the originals in the `manual_correction` event so `revertCorrection` can put them back — a reading
+column added to `track_points` or `observations` must be added to its `TRACK_COLUMNS` or `MEASURES`.
+
 `lib/passage-import.js` adds a finished passage recorded elsewhere (`POST /entries`, SPEC §4.15): one transaction,
 refused when it overlaps a passage on record. `scripts/import-postgsail.js` is its client for PostgSail GeoJSON exports
 — a plain Node script that reaches the logbook only through the API, so it works against a remote server; keep it that
