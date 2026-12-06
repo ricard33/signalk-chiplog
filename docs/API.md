@@ -1136,6 +1136,7 @@ nothing here is needed for the backup to happen.
   },
   "lastError": null,
   "pairing": { "state": "idle" },
+  "guest": null,
   "restore": {
     "restoring": false,
     "running": false,
@@ -1154,6 +1155,12 @@ nothing here is needed for the backup to happen.
 - `costlyLink` says the link is declared costly: passages go as light copies (SPEC §4.17). `lastSuccess.light` counts
   those sent that way by the last run, `lastSuccess.waiting` the passages the service does not hold in full yet.
 - `inProgress` counts the passages to send or delete in the run under way, `null` between runs.
+- `guest` is `null` for a boat paired to an account, or not paired. For a **guest** (SPEC §4.17, "Guest copy") it is
+  `{ "tier", "copy", "maxPassages", "viewUrl", "viewQr" }`: `tier` the service's name for the formula, shown and never
+  acted on; `copy`, `"summary"` or `"full"`, the most the service takes of this boat; `maxPassages` the number of
+  passages it keeps in that shape, `null` for no limit; `viewUrl` the private link to the archive and `viewQr` that
+  address as a QR code, in the shape of `claimQr` below. They are those of the service's last answer, `null` fields
+  until a run has had one. A boat that has been claimed reports `guest: null` and the service's `copy: "full"`.
 - `lastSuccess` gives the passages sent and deleted by the last complete run, those on board, and whether the lists of
   places, plans and defects were sent — plans and defects go, whole like the places, only to a service that says it
   keeps them — and whether the boat's own characteristics were (`vessel`, SPEC §4.17); `lastError` is
@@ -1170,9 +1177,9 @@ nothing here is needed for the backup to happen.
 
 - `restore` follows the restore of an earlier logbook (below): `restoring` while one is unfinished — under way
   (`running`) or cut short and waiting to be carried on with; `possible` when one could start, the boat being paired and
-  the logbook empty; `inProgress` as `{ total, done }` in passages; `lastResult` as
-  `{ at, logbookId, passages, failed, total }` and `lastError` as `{ at, message, code }`, both since the plugin
-  started. While `restoring`, the backup does not run.
+  the logbook empty and the boat not a guest (a guest archive cannot be restored from, SPEC §4.17); `inProgress` as
+  `{ total, done }` in passages; `lastResult` as `{ at, logbookId, passages, failed, total }` and `lastError` as
+  `{ at, message, code }`, both since the plugin started. While `restoring`, the backup does not run.
 
 ### `POST /cloud-sync` — admin
 
@@ -1205,11 +1212,28 @@ empty.
 reached or refuses, with the reason in the message. Once claimed, the address and the token are saved into the plugin
 configuration and the backup turns on.
 
+For a **guest** the same call asks for a code that **claims the guest logbook** for an account: the plugin sends its
+guest token with the request, so the code attaches that logbook to the account that enters it, instead of making a new
+boat. The token is the same afterwards, `guest` becomes `null` and the next run sends everything the plan keeps (SPEC
+§4.17). `url` is ignored for a guest: the logbook stays with the service that holds it.
+
 ### `DELETE /cloud-sync/token` — admin
 
 Removes the pairing: the device token leaves the plugin configuration and the backup turns off; the service address
 stays. Answers the state as `GET /cloud-sync`. The service keeps what it holds, and the device until it is revoked
 there. `409 cloud_sync_save_failed` when the configuration could not be saved.
+
+### `POST /cloud-sync/guest` — admin
+
+Archives the logbook online as a guest, with no account (SPEC §4.17, "Guest copy"): asks the configured service for a
+guest registration (`POST /v1/guests`, with the logbook's identity and the plugin version), saves the device token and
+the address into the plugin configuration as a pairing does, and turns the backup on. Answers the status as above, with
+`guest` filled in. The body may be empty. Nothing is sent before this call: the Export page lists what will be, and the
+call is its button.
+
+`409 cloud_guest_failed` when the service cannot be reached or refuses, with the reason in the message;
+`409 cloud_already_paired` when a token is already set, guest or not; `409 cloud_sync_save_failed` when the
+configuration could not be saved.
 
 ### `DELETE /cloud-sync/pairing` — admin
 
@@ -1252,7 +1276,7 @@ the identity of the one restored, and its passages their ids (SPEC §4.17).
 
 `400` without a `logbookId`; `409 cloud_sync_not_configured` while the boat is not paired, `409 logbook_not_empty` when
 this logbook already holds passages — unless it is that very restore, cut short, being carried on with — and
-`409 restore_running` while one is under way.
+`409 restore_running` while one is under way, and `409 restore_needs_account` for a guest.
 
 ## Erroneous readings
 
