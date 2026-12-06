@@ -175,7 +175,9 @@ Departures and arrivals are named automatically:
 
 1. **Known places first.** Within 200 m (configurable) of a place already named, that name is used.
 2. **Otherwise online**, from OpenStreetMap's Nominatim service. Until it answers — at sea, out of reach of a network —
-   the place shows its coordinates (e.g. `46.1466N 1.1686W`) as a provisional name, and the lookup is retried later.
+   the place shows its coordinates (e.g. `46.1466N 1.1686W`) as a provisional name, and the lookup is retried later. A
+   marina is named for itself, an anchorage for its bay (`Francis Bay`, not the town of `Coral Bay` it belongs to), and
+   anything else for the nearest town or village.
 3. **Corrections are remembered.** Renaming a departure or arrival in the webapp also renames that place for every later
    passage starting or ending nearby. Past passages keep the name they recorded.
 

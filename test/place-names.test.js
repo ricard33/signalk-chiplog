@@ -9,6 +9,7 @@ const {
   coordinatesName,
   createPlaceNamer,
   GEOCODING_DEFAULTS,
+  pickBay,
   pickName
 } = require('../lib/place-names');
 const { createBoat, addPlace } = require('./boat');
@@ -36,6 +37,34 @@ const OPEN_SEA = {
   type: 'administrative',
   name: 'France métropolitaine',
   address: { region: 'France métropolitaine', country: 'France', country_code: 'fr' }
+};
+
+// Anchored in Francis Bay, St John: the road answer names Coral Bay, the town, and the natural
+// layer the bay itself.
+const FRANCIS_BAY_POSITION = { lat: 18.366, lon: -64.749 };
+const COASTAL_PATH = {
+  category: 'highway',
+  type: 'path',
+  name: 'Francis Bay Trail',
+  address: { road: 'Francis Bay Trail', hamlet: 'Mary Point', town: 'Coral Bay' }
+};
+const FRANCIS_BAY = {
+  category: 'natural',
+  type: 'bay',
+  name: 'Francis Bay',
+  lat: '18.3646755',
+  lon: '-64.7495817',
+  boundingbox: ['18.3646255', '18.3647255', '-64.7496317', '-64.7495317'],
+  address: { bay: 'Francis Bay', hamlet: 'Mary Point', town: 'Coral Bay' }
+};
+const BAY_OF_BISCAY = {
+  category: 'natural',
+  type: 'bay',
+  name: 'Golfe de Gascogne',
+  lat: '45.6157115',
+  lon: '-3.6584986',
+  boundingbox: ['43.2462912', '47.9838760', '-7.9054547', '-0.9619304'],
+  address: { bay: 'Golfe de Gascogne' }
 };
 
 const MINUTE = 60 * 1000;
@@ -68,6 +97,25 @@ describe('place names', () => {
 
     it('find nothing in a bare administrative boundary, as at sea', () => {
       assert.equal(pickName(OPEN_SEA), null);
+    });
+  });
+
+  describe('a bay', () => {
+    it('names the anchorage the boat is in', () => {
+      assert.equal(pickBay(FRANCIS_BAY, FRANCIS_BAY_POSITION), 'Francis Bay');
+    });
+
+    it('is not taken from another, far away', () => {
+      assert.equal(pickBay(FRANCIS_BAY, { lat: 18.3315, lon: -64.796 }), null);
+    });
+
+    it('is not taken when it is a whole gulf', () => {
+      assert.equal(pickBay(BAY_OF_BISCAY, { lat: 45.62, lon: -3.65 }), null);
+    });
+
+    it('is not taken from a feature that is not a bay', () => {
+      assert.equal(pickBay({ ...FRANCIS_BAY, type: 'peak' }, FRANCIS_BAY_POSITION), null);
+      assert.equal(pickBay(null, FRANCIS_BAY_POSITION), null);
     });
   });
 
@@ -117,6 +165,7 @@ describe('online geocoding', () => {
       db,
       settings: settings(overrides),
       userAgent: 'signalk-chiplog/test',
+      wait: () => Promise.resolve(),
       fetch: (url, options) => {
         requests.push({ url: new URL(url), options });
         return answer(url, options);
@@ -192,8 +241,63 @@ describe('online geocoding', () => {
     const result = await service.resolveNext();
 
     assert.equal(result.outcome, 'known');
-    assert.equal(requests.length, 1);
+    assert.equal(requests.length, 2, "the first departure's two requests, none for this one");
     assert.equal(entry(later).start_place_name, 'La Rochelle (Les Minimes)');
+  });
+
+  describe('anchored in a bay', () => {
+    const byLayer = (natural, other) => (url) =>
+      jsonResponse(new URL(url).searchParams.get('layer') === 'natural' ? natural : other);
+
+    it('is named for the bay rather than the town it belongs to', async () => {
+      const id = pendingDeparture(FRANCIS_BAY_POSITION);
+      answer = byLayer(FRANCIS_BAY, COASTAL_PATH);
+
+      const result = await namer().resolveNext();
+
+      assert.equal(result.outcome, 'resolved');
+      assert.equal(entry(id).start_place_name, 'Francis Bay');
+      assert.equal(requests.length, 2);
+      assert.equal(requests[0].url.searchParams.get('layer'), null);
+      assert.equal(requests[1].url.searchParams.get('layer'), 'natural');
+    });
+
+    it('is named for the town when the nearest bay is not the one the boat is in', async () => {
+      const id = pendingDeparture(MINIMES);
+      answer = byLayer(FRANCIS_BAY, NEAR_MARINA);
+
+      await namer().resolveNext();
+
+      assert.equal(entry(id).start_place_name, 'La Rochelle (Les Minimes)');
+    });
+
+    it('is named for the marina, without asking about bays', async () => {
+      const id = pendingDeparture(MINIMES);
+      answer = () =>
+        jsonResponse({
+          type: 'marina',
+          name: 'Port des Minimes',
+          address: { city: 'La Rochelle' }
+        });
+
+      await namer().resolveNext();
+
+      assert.equal(entry(id).start_place_name, 'Port des Minimes');
+      assert.equal(requests.length, 1);
+    });
+
+    it('keeps the name pending when the bay lookup fails', async () => {
+      const id = pendingDeparture(FRANCIS_BAY_POSITION);
+      answer = (url) =>
+        new URL(url).searchParams.get('layer') === 'natural'
+          ? jsonResponse({}, 429)
+          : jsonResponse(COASTAL_PATH);
+
+      const result = await namer().resolveNext();
+
+      assert.equal(result.outcome, 'failed');
+      assert.equal(entry(id).start_place_pending, 1);
+    });
   });
 
   it('keeps the coordinates, and stops asking, when there is nothing to name', async () => {
@@ -318,7 +422,15 @@ describe('online geocoding', () => {
     let reply;
 
     beforeEach(() => {
-      answer = () => new Promise((resolve) => (reply = resolve));
+      // Only the first request is held back; the bay lookup that follows is answered at once.
+      let held = false;
+      answer = () =>
+        held
+          ? jsonResponse(NEAR_MARINA)
+          : new Promise((resolve) => {
+              held = true;
+              reply = resolve;
+            });
     });
 
     const edit = (id, patch) =>

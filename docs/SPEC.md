@@ -449,13 +449,19 @@ the name it recorded.
 - **The service** is any Nominatim-compatible endpoint (`geocodingUrl`), the public OpenStreetMap instance by default.
   `geocodingEnabled` turns lookups off for privacy; pending names then keep their coordinates until corrected, and are
   looked up if it is turned back on. Its usage policy is respected: an identifying `User-Agent`, at most one request
-  every 2 seconds, and a handful of requests per passage.
+  every 2 seconds, and two requests per new place (see _Choosing the name_), none for a place already known.
 - **Offline is normal.** A failed request keeps the name pending and retries after 5 minutes, doubling up to an hour, so
   names fill in once the boat is back in range.
 - **Choosing the name.** Near a marina Nominatim answers with the quay's road, and at sea with a bare administrative
   boundary; neither is a logbook place name. The name is the settlement with its district when there is one — "La
   Rochelle (Les Minimes)" — or a marina's or harbour's own name when that is what was found. No settlement at all is a
   final answer: the coordinates stay, and the position is not asked about again.
+- **An anchorage is named for its bay.** The settlement can be miles from where the boat lies — Francis Bay and Coral
+  Bay, on St John, are not the same place. Unless a marina or harbour was found, a second request asks Nominatim for the
+  nearest natural feature (`layer=natural`, about a second after the first), and a `bay` or `cove` it names is the place
+  name — "Francis Bay" — when the boat is within 2 km of its centre and it spans no more than 0.1° (a gulf names
+  nothing). Otherwise the settlement stands. A service that ignores `layer` simply never answers with a bay. A failure
+  of the second request keeps the name pending, like the first.
 - **The places table is the cache.** Each geocoded name becomes a place with `source: geocoding`, so the next departure
   or arrival within the radius is named from it with no request — and a crew correction of that name (`source: manual`)
   wins from then on.

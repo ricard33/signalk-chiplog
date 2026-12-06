@@ -6,6 +6,12 @@ All notable changes to Chiplog are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Anchorages named for their bay**: a departure or arrival in a bay is named for the bay (`Francis Bay`) instead of
+  the town it belongs to (`Coral Bay`, miles away). Marinas and harbours are named as before. A name already recorded is
+  not changed: rename it in the passage page to correct it, which also fixes the following passages there.
+
 ## [2.20.0] - 2026-12-02
 
 ### Added
