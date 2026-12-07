@@ -6,6 +6,13 @@ All notable changes to Chiplog are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **A shared cache for landmarks**: the areas other boats have already fetched are asked of a cache run by the project
+  (`landmarks.chiplog.boats`) before the public Overpass service, which is often busy. It receives the area's two grid
+  numbers and nothing that identifies the boat, and Overpass is asked as before when it does not hold the area or cannot
+  be reached. **Ask the Chiplog landmark cache before Overpass** turns it off.
+
 ## [2.20.1] - 2026-12-06
 
 ### Fixed

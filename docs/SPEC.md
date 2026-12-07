@@ -738,14 +738,18 @@ coordinates themselves stay as they are.
   every cell it sailed through has been fetched, newest passage first; an open passage stays pending, since it keeps
   moving into new cells. Offline is normal at sea, so a failed request is retried after 5 minutes, doubling up to an
   hour, and Overpass answering trouble in the body (HTTP 200 with a `remark`, or an HTML page) counts as a failure.
-- **A shared cache first, when the online service is configured.** Overpass is often busy, and every installation asks
-  it for the same cells. Before Overpass, the plugin asks the service for the cell (`GET /v1/landmarks/:cell`, the
-  cell's indexes only — no token, no logbook identity, nothing else) and gets the landmarks already kept the way the
-  plugin stores them; `404` means the service does not hold that cell, and the plugin then asks Overpass as before, a
-  service that is out of reach counting the same. Nothing about the boat travels that Overpass did not already see: the
-  cell is what its request already spelled out. It needs no account and no pairing, and `landmarksCacheEnabled` (on by
-  default, under `landmarksEnabled`) goes straight to Overpass instead. Names are the same OpenStreetMap data, and the
-  attribution holds.
+- **A shared cache first.** Overpass is often busy, and every installation asks it for the same cells. Before Overpass,
+  the plugin asks the project's cache — `https://landmarks.chiplog.boats`, a fixed address that is not a setting and has
+  nothing to do with the online backup or a pairing — for the cell: `GET /v1/landmarks/:cellLat/:cellLon`, the two grid
+  indexes of §4.13 and nothing else (no token, no logbook identity, no body), answered with
+  `{ "landmarks": [{ osmType, osmId, name, kind, lat, lon, lightRange }] }`, the cell's landmarks as the plugin stores
+  them and margin included. `404` means the cache does not hold that cell, and an answer that is not such a list — an
+  unknown kind, a position out of range, an empty name — counts as a miss too, since a cell recorded as covered is never
+  asked for again. In both cases the plugin asks Overpass as before. A cache out of reach is left alone for an hour
+  rather than waited on at every cell: being offline is normal at sea, and Overpass then fails in its own way. Nothing
+  about the boat travels that Overpass did not already see, the cell being what its request spelled out.
+  `landmarksCacheEnabled` (on by default, under `landmarksEnabled`) goes straight to Overpass instead. Names are the
+  same OpenStreetMap data, and the attribution holds.
 - **The bearing is worked out at read time**, never stored: a past passage fills in on its own as soon as its area is
   known, and nothing about a landmark belongs to the logbook's record.
 - **Which amer a position is read against**: the one closest _relative to its own range_, so a lighthouse three miles
@@ -1158,7 +1162,7 @@ _(This MVP breakdown is a proposal — to be validated with you before committin
 | 3D animation view                                  | A switch between the map and a 3D view of the same film: three.js bundled at install time and loaded on demand, tiles as textures on a flat sea, a procedural sailboat or the reader's own `.glb`, heel and sail trim derived from the wind; needs WebGL 2 and falls back to the map (§4.12)                                                                                                                              |
 | Companion apps                                     | A versioned API under `/api/v1` with an OpenAPI document, features listed in `GET /state`; plans (with the app's own `companion` object), defects and tanks at arrival in the logbook; the app's records under way as `companion.*` annotations, its preparation in the plan; a change feed kept by database triggers; plans and defects in the online backup, whole like the places (§4.18)                              |
 | Guest archive and tiers                            | A guest (no account, one click) gets a summary copy of its latest passages and a private link; it cannot be restored, which is the account's backup; claiming reuses the pairing code and keeps the token; the plugin follows the service's `copy`, `maxPassages` and `historyFrom`, never a plan name; free plan keeps 12 months, kept once received; the user count is guests plus accounts, no other telemetry (§4.17) |
-| Shared landmark cache                              | The service is asked for a cell before Overpass, anonymously (cell indexes only), falling back to Overpass on a miss; `landmarksCacheEnabled` (§4.13)                                                                                                                                                                                                                                                                     |
+| Shared landmark cache                              | The project's cache at `landmarks.chiplog.boats` (fixed address) is asked for a cell before Overpass, anonymously (cell indexes only), falling back to Overpass on a miss, an unusable answer or an unreachable cache; `landmarksCacheEnabled` (§4.13)                                                                                                                                                                    |
 | Erroneous readings                                 | Candidates found by comparison with the readings around them, discarded only by the crew; values blanked, never replaced; originals kept on a `manual_correction` line so a correction can be undone (§4.19)                                                                                                                                                                                                              |
 
 ### Remaining minor points (non-blocking for starting)

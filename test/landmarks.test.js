@@ -10,6 +10,7 @@ const {
   landmarkFrom,
   overpassQuery,
   parseElements,
+  LANDMARK_CACHE_URL,
   LANDMARK_DEFAULTS
 } = require('../lib/landmark-finder');
 const {
@@ -225,16 +226,22 @@ describe('the landmark lookup', () => {
   let requests;
   let answer;
 
-  const settings = { landmarksEnabled: true, overpassUrl: LANDMARK_DEFAULTS.overpassUrl };
+  const settings = {
+    landmarksEnabled: true,
+    landmarksCacheEnabled: false,
+    overpassUrl: LANDMARK_DEFAULTS.overpassUrl
+  };
+  let clock;
 
   const finder = () =>
     createLandmarkFinder({
       db,
       settings,
       userAgent: 'signalk-chiplog/test',
+      now: () => clock,
       fetch: (url, options) => {
         requests.push({ url, options });
-        return answer();
+        return answer(url);
       }
     });
 
@@ -245,12 +252,136 @@ describe('the landmark lookup', () => {
     requests = [];
     answer = () => jsonResponse({ elements: [LIGHTHOUSE, CAPE, UNNAMED_HARBOUR] });
     settings.landmarksEnabled = true;
+    settings.landmarksCacheEnabled = false;
     settings.overpassUrl = LANDMARK_DEFAULTS.overpassUrl;
+    clock = Date.parse('2026-12-06T10:00:00Z');
   });
 
   afterEach(() => {
     db.close();
     fs.rmSync(dataDir, { recursive: true, force: true });
+  });
+
+  describe('through the shared cache', () => {
+    const CACHED = [
+      {
+        osmType: 'way',
+        osmId: 715849418,
+        name: 'Phare du Cap-Ferret',
+        kind: 'lighthouse',
+        lat: 44.6459646,
+        lon: -1.2488154,
+        lightRange: 40744
+      }
+    ];
+    const isCache = (url) => url.startsWith(LANDMARK_CACHE_URL);
+
+    beforeEach(() => {
+      settings.landmarksCacheEnabled = true;
+    });
+
+    it('takes the area from the cache, which is asked for the two grid numbers alone', async () => {
+      answer = () => jsonResponse({ landmarks: CACHED });
+
+      const result = await finder().resolveNext();
+
+      assert.equal(result.outcome, 'cached');
+      assert.equal(result.count, 1);
+      assert.ok(isAreaFetched(db, { cellLat: 89, cellLon: -3 }));
+      assert.equal(requests.length, 1);
+      assert.equal(requests[0].url, `${LANDMARK_CACHE_URL}/v1/landmarks/89/-3`);
+      assert.deepEqual(Object.keys(requests[0].options.headers).sort(), ['Accept', 'User-Agent']);
+      assert.equal(requests[0].options.method, undefined);
+      assert.equal(requests[0].options.body, undefined);
+      assert.deepEqual(
+        listEntryLandmarks(db, 1).map((one) => one.name),
+        ['Phare du Cap-Ferret']
+      );
+      assert.equal((await finder().resolveNext()).outcome, 'idle');
+    });
+
+    it('asks Overpass for a cell the cache does not hold, and asks the cache again next time', async () => {
+      answer = (url) =>
+        isCache(url) ? jsonResponse({}, 404) : jsonResponse({ elements: [LIGHTHOUSE] });
+
+      assert.equal((await finder().resolveNext()).outcome, 'fetched');
+      assert.deepEqual(
+        requests.map((one) => isCache(one.url)),
+        [true, false]
+      );
+
+      db.prepare('DELETE FROM landmark_areas').run();
+      requests = [];
+      assert.equal((await finder().resolveNext()).outcome, 'fetched');
+      assert.deepEqual(
+        requests.map((one) => isCache(one.url)),
+        [true, false]
+      );
+    });
+
+    it('does not trust an answer that is not a list of landmarks', async () => {
+      for (const body of [
+        { landmarks: 'none' },
+        { elements: [] },
+        { landmarks: [{ ...CACHED[0], kind: 'channel mark' }] },
+        { landmarks: [{ ...CACHED[0], lat: 120 }] },
+        { landmarks: [{ ...CACHED[0], name: ' ' }] }
+      ]) {
+        requests = [];
+        answer = (url) =>
+          isCache(url) ? jsonResponse(body) : jsonResponse({ elements: [LIGHTHOUSE] });
+        assert.equal((await finder().resolveNext()).outcome, 'fetched', JSON.stringify(body));
+        assert.equal(requests.length, 2);
+        db.prepare('DELETE FROM landmark_areas').run();
+        clock += 2 * 60 * 60 * 1000;
+      }
+    });
+
+    it('leaves a cache out of reach alone for an hour instead of waiting on it again', async () => {
+      answer = (url) => {
+        if (isCache(url)) {
+          throw new Error('getaddrinfo ENOTFOUND');
+        }
+        return jsonResponse({ elements: [LIGHTHOUSE] });
+      };
+      const lookup = finder();
+
+      assert.equal((await lookup.resolveNext()).outcome, 'fetched');
+      db.prepare('DELETE FROM landmark_areas').run();
+      requests = [];
+      clock += 30 * 60 * 1000;
+      assert.equal((await lookup.resolveNext()).outcome, 'fetched');
+      assert.deepEqual(
+        requests.map((one) => isCache(one.url)),
+        [false]
+      );
+
+      db.prepare('DELETE FROM landmark_areas').run();
+      requests = [];
+      clock += 31 * 60 * 1000;
+      await lookup.resolveNext();
+      assert.deepEqual(
+        requests.map((one) => isCache(one.url)),
+        [true, false]
+      );
+    });
+
+    it('goes straight to Overpass when the cache is turned off', async () => {
+      settings.landmarksCacheEnabled = false;
+
+      assert.equal((await finder().resolveNext()).outcome, 'fetched');
+      assert.deepEqual(
+        requests.map((one) => isCache(one.url)),
+        [false]
+      );
+    });
+
+    it('is not asked at all while landmarks are off', async () => {
+      settings.landmarksEnabled = false;
+
+      assert.equal((await finder().resolveNext()).outcome, 'disabled');
+      assert.equal(requests.length, 0);
+    });
   });
 
   it('fetches one area, records what it found and never asks for it again', async () => {

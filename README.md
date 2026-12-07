@@ -199,7 +199,12 @@ landmark**, under the coordinates, in a lighter grey:
   quoted. Offshore, beyond them all, the coordinates stay alone.
 - **Past passages fill in by themselves** once their area has been fetched — the bearing is worked out when the page or
   the PDF is drawn, never stored.
-- Turn **Read each journal line against the nearest landmark** off to keep the boat off Overpass entirely.
+- **A shared cache is asked first.** The areas other boats have already fetched come from a cache run by the project
+  (`landmarks.chiplog.boats`), which spares the public Overpass service. It is sent the area's two grid numbers and
+  nothing else — no identifier, no position beyond that half-degree box — and Overpass is asked as before for an area it
+  does not hold, or when it cannot be reached.
+- Turn **Read each journal line against the nearest landmark** off to keep the boat off Overpass and the cache entirely,
+  or **Ask the Chiplog landmark cache before Overpass** off to go straight to Overpass.
 
 ## The logbook webapp 💻
 
@@ -479,6 +484,7 @@ In the Signal K admin, **Apps & Plugins → Configuration → Chiplog**.
 | Name departures and arrivals with online geocoding               | on                                               | Turn off to never send positions online; places are then named after their coordinates until corrected.                                                                                                      |
 | Geocoding service                                                | `https://nominatim.openstreetmap.org`            | Any Nominatim-compatible service, e.g. a self-hosted one.                                                                                                                                                    |
 | Read each journal line against the nearest landmark              | on                                               | Fetches the landmarks of the areas sailed through from OpenStreetMap, so each position is also given as a bearing and distance from one. Turn off to keep the coordinates alone.                             |
+| Ask the Chiplog landmark cache before Overpass                   | on                                               | Turn off to go straight to Overpass. The cache is sent the area's two grid numbers and nothing else.                                                                                                         |
 | Landmark service (Overpass API)                                  | `https://overpass-api.de/api/interpreter`        | Any Overpass-compatible service, e.g. a self-hosted one.                                                                                                                                                     |
 | Fetch the tide forecast at departure                             | on                                               | Turn off to never send the departure position online; the passage page then shows no tide.                                                                                                                   |
 | Marine service                                                   | `https://marine-api.open-meteo.com/v1/marine`    | Any Open-Meteo Marine-compatible service, e.g. a self-hosted one. Serves the tide, and the sea state and current of the weather forecast.                                                                    |
@@ -723,7 +729,9 @@ listed in the Signal K admin under **Documentation**, and in [docs/API.md](docs/
 - **Countries.** With geocoding on, a place whose country is not known yet has its position sent to the geocoding
   service once, to ask which country it is in. Nothing at all when it is off.
 - **Landmarks.** With them on, the area a passage sailed through — a half-degree box, not its track — is sent to the
-  Overpass service, OpenStreetMap's public instance by default, once per area ever. Nothing at all when it is off.
+  project's landmark cache (`landmarks.chiplog.boats`) as two grid numbers, then, for an area it does not hold, to the
+  Overpass service, OpenStreetMap's public instance by default, once per area ever. The cache alone can be turned off.
+  Nothing at all when landmarks are off.
 - **Tide forecast.** With it on, the departure position of each passage is sent to the tide service — the public
   Open-Meteo by default — once, at departure. Nothing at all when it is off.
 - **Weather forecast.** With it on, the departure position of each passage is sent to the weather service and to the

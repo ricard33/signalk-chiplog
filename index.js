@@ -163,6 +163,13 @@ module.exports = function (app) {
           'Fetches the lighthouses, capes, towers and harbours of the areas sailed through from OpenStreetMap, so every position in the logbook is also given as a bearing and distance from the nearest one (© OpenStreetMap contributors, ODbL). Without it, only the coordinates are shown',
         default: LANDMARK_DEFAULTS.landmarksEnabled
       },
+      landmarksCacheEnabled: {
+        type: 'boolean',
+        title: 'Ask the Chiplog landmark cache before Overpass',
+        description:
+          "Asks the Chiplog cache (landmarks.chiplog.boats) for each area first — only the area's two grid numbers are sent, nothing that identifies the boat — and falls back to the Overpass service below when it does not hold it. Turn off to go straight to Overpass",
+        default: LANDMARK_DEFAULTS.landmarksCacheEnabled
+      },
       overpassUrl: {
         type: 'string',
         title: 'Landmark service (Overpass API)',
@@ -661,6 +668,8 @@ module.exports = function (app) {
         geocodingEnabled: config.geocodingEnabled ?? GEOCODING_DEFAULTS.geocodingEnabled,
         geocodingUrl: config.geocodingUrl || GEOCODING_DEFAULTS.geocodingUrl,
         landmarksEnabled: config.landmarksEnabled ?? LANDMARK_DEFAULTS.landmarksEnabled,
+        landmarksCacheEnabled:
+          config.landmarksCacheEnabled ?? LANDMARK_DEFAULTS.landmarksCacheEnabled,
         overpassUrl: config.overpassUrl || LANDMARK_DEFAULTS.overpassUrl,
         tidesEnabled: config.tidesEnabled ?? TIDE_DEFAULTS.tidesEnabled,
         tideUrl: config.tideUrl || TIDE_DEFAULTS.tideUrl,
