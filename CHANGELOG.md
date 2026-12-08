@@ -6,6 +6,8 @@ All notable changes to Chiplog are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.21.0] - 2026-12-07
+
 ### Added
 
 - **A shared cache for landmarks**: the areas other boats have already fetched are asked of a cache run by the project
