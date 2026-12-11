@@ -1,6 +1,6 @@
 {
   "name": "signalk-chiplog",
-  "version": "2.21.0",
+  "version": "2.21.1",
   "description": "Nautical logbook for Signal K: automatic entries, handwritten notes",
   "main": "index.js",
   "files": [

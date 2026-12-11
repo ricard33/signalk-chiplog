@@ -6,6 +6,8 @@ All notable changes to Chiplog are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.21.1] - 2026-12-11
+
 ### Fixed
 
 - **Places named where there is no town**: a departure or arrival whose Nominatim answer had a district but no town —
@@ -666,7 +668,9 @@ First release.
 - REST API under `/plugins/signalk-chiplog/api`, documented in [docs/API.md](docs/API.md).
 - Single SQLite database through Node's built-in `node:sqlite`: no native module to build.
 
-[Unreleased]: https://github.com/ricard33/signalk-chiplog/compare/v2.20.1...HEAD
+[Unreleased]: https://github.com/ricard33/signalk-chiplog/compare/v2.21.1...HEAD
+[2.21.1]: https://github.com/ricard33/signalk-chiplog/compare/v2.21.0...v2.21.1
+[2.21.0]: https://github.com/ricard33/signalk-chiplog/compare/v2.20.1...v2.21.0
 [2.20.1]: https://github.com/ricard33/signalk-chiplog/compare/v2.20.0...v2.20.1
 [2.20.0]: https://github.com/ricard33/signalk-chiplog/compare/v2.19.0...v2.20.0
 [2.19.0]: https://github.com/ricard33/signalk-chiplog/compare/v2.18.0...v2.19.0
