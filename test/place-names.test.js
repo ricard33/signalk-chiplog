@@ -39,6 +39,22 @@ const OPEN_SEA = {
   address: { region: 'France métropolitaine', country: 'France', country_code: 'fr' }
 };
 
+// Anchored off Isla Culebrita, Puerto Rico (2026-12-11): a barrio of the municipality of Culebra,
+// which Nominatim files as a county; the island itself is not in its index.
+const CULEBRITA = {
+  category: 'place',
+  type: 'suburb',
+  name: 'Fraile',
+  address: {
+    suburb: 'Fraile',
+    city_district: 'Fraile',
+    county: 'Culebra',
+    state: 'Puerto Rico',
+    country: 'United States',
+    country_code: 'us'
+  }
+};
+
 // Anchored in Francis Bay, St John: the road answer names Coral Bay, the town, and the natural
 // layer the bay itself.
 const FRANCIS_BAY_POSITION = { lat: 18.366, lon: -64.749 };
@@ -93,6 +109,18 @@ describe('place names', () => {
 
     it('take a village alone', () => {
       assert.equal(pickName({ type: 'house', address: { village: 'Ars-en-Ré' } }), 'Ars-en-Ré');
+    });
+
+    it('take the municipality and its barrio where there is no settlement, as off Culebrita', () => {
+      assert.equal(pickName(CULEBRITA), 'Culebra (Fraile)');
+      assert.equal(pickName({ type: 'suburb', address: { suburb: 'Fraile' } }), 'Fraile');
+    });
+
+    it('find nothing in a county alone', () => {
+      assert.equal(
+        pickName({ type: 'administrative', address: { county: 'Charente-Maritime' } }),
+        null
+      );
     });
 
     it('find nothing in a bare administrative boundary, as at sea', () => {

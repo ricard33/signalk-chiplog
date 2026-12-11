@@ -454,8 +454,12 @@ the name it recorded.
   names fill in once the boat is back in range.
 - **Choosing the name.** Near a marina Nominatim answers with the quay's road, and at sea with a bare administrative
   boundary; neither is a logbook place name. The name is the settlement with its district when there is one — "La
-  Rochelle (Les Minimes)" — or a marina's or harbour's own name when that is what was found. No settlement at all is a
-  final answer: the coordinates stay, and the position is not asked about again.
+  Rochelle (Les Minimes)" — or a marina's or harbour's own name when that is what was found. Where there is no
+  settlement but a district, the county it lies in goes with it: Puerto Rico's barrios sit directly under a municipality
+  Nominatim files as a county, so off Isla Culebrita the name is "Culebra (Fraile)" — the island itself is drawn as
+  coastline in OpenStreetMap, which Nominatim does not index. A county alone is too coarse (a French département) and
+  names nothing. No settlement and no district is a final answer: the coordinates stay, and the position is not asked
+  about again.
 - **An anchorage is named for its bay.** The settlement can be miles from where the boat lies — Francis Bay and Coral
   Bay, on St John, are not the same place. Unless a marina or harbour was found, a second request asks Nominatim for the
   nearest natural feature (`layer=natural`, about a second after the first), and a `bay` or `cove` it names is the place

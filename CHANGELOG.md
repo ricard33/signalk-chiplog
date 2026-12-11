@@ -6,6 +6,12 @@ All notable changes to Chiplog are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Places named where there is no town**: a departure or arrival whose Nominatim answer had a district but no town —
+  Puerto Rico's barrios, which sit directly under a municipality — kept its coordinates for good. It is now named from
+  the municipality and the district, such as "Culebra (Fraile)" off Isla Culebrita.
+
 ## [2.21.0] - 2026-12-07
 
 ### Added
