@@ -6,6 +6,11 @@ All notable changes to Chiplog are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Fewer false erroneous readings**: a wind or speed reading is now suspect only when it stands out sharply from the
+  readings just before and just after it. Gusts and a wind that varies a lot are no longer listed.
+
 ## [2.21.1] - 2026-12-11
 
 ### Fixed

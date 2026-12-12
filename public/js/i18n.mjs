@@ -391,7 +391,7 @@ export const MESSAGES = {
     'readings.confirm': 'Discard {measure}? Readings concerned: {count}, up to {max}.',
     'readings.confirmPosition':
       'Remove track points? Points and positions concerned: {count}. The distance is worked out again.',
-    'readings.suspect': '{measure} {value}, usually around {typical} (readings: {count})',
+    'readings.suspect': '{measure} {value}, against {typical} just around it (readings: {count})',
     'readings.suspectPosition': 'Position jump at {speed} (points: {count})',
     'readings.measure.trueWind': 'True wind',
     'readings.measure.apparentWind': 'Apparent wind',
@@ -1075,7 +1075,7 @@ export const MESSAGES = {
     'readings.confirm': 'Écarter : {measure} ? Relevés concernés : {count}, jusqu’à {max}.',
     'readings.confirmPosition':
       'Supprimer des points de trace ? Points et positions concernés : {count}. La distance est recalculée.',
-    'readings.suspect': '{measure} {value}, habituellement autour de {typical} (relevés : {count})',
+    'readings.suspect': '{measure} {value}, contre {typical} juste à côté (relevés : {count})',
     'readings.suspectPosition': 'Saut de position à {speed} (points : {count})',
     'readings.measure.trueWind': 'Vent réel',
     'readings.measure.apparentWind': 'Vent apparent',

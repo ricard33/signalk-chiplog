@@ -1288,8 +1288,8 @@ Readings that stand out, of one passage (`entryId`) or of the passages in a rang
 `startTime`), newest passage first: `{ items, truncated }`, at most 200 items. Each item is a run of consecutive suspect
 readings: `entryId`, `startPlaceName`, `endPlaceName`, `endTime`, `measure` (`trueWind`, `apparentWind`, `speed`,
 `waterSpeed` or `position`), `from`, `to`, `count`, and at its worst `time`, `value` (m/s; for `position`, the speed the
-jump would take), `typical` (m/s, `null` for `position`) and `position`. Track points and instrument snapshots are both
-counted.
+jump would take), `typical` (m/s, the higher of the readings just before and after the run; `null` for `position`) and
+`position`. Track points and instrument snapshots are both counted.
 
 ### `POST /entries/:id/corrections` — admin
 

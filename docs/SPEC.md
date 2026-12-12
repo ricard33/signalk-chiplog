@@ -1063,9 +1063,10 @@ the whole logbook. Such readings can be found and discarded.
 - **Finding them.** A passage page lists what looks suspect in it, and the statistics page searches the passages of its
   period on demand. The highest speed and wind of a passage also lead to the point of the track where they were seen.
   - **A wind or speed reading** (true wind, apparent wind, SOG, STW; track points and instrument snapshots together) is
-    suspect when it stands both well above — 15 kn for wind, 5 kn for speeds — and at least twice what was typical
-    within 30 minutes of it (the median; of the whole passage where there are too few neighbours), and the run of such
-    readings lasts no more than 10 minutes — longer is the weather, or the boat, changing.
+    suspect when it stands both well above — 15 kn for wind, 5 kn for speeds — and at least twice its immediate
+    neighbours: the reading just before and the reading just after (only one at either end of the passage), for a run of
+    such readings lasting no more than 10 minutes. A high reading with others like it next to it is the weather, however
+    far it is from the rest of the passage.
   - **A position** is suspect when reaching it and coming back takes more than 30 kn, or three times the passage's
     typical speed, over more than 100 m, for at most 20 points in a row.
   - These are only candidates, never discarded by themselves: a real squall can look like one.
@@ -1167,7 +1168,7 @@ _(This MVP breakdown is a proposal — to be validated with you before committin
 | Companion apps                                     | A versioned API under `/api/v1` with an OpenAPI document, features listed in `GET /state`; plans (with the app's own `companion` object), defects and tanks at arrival in the logbook; the app's records under way as `companion.*` annotations, its preparation in the plan; a change feed kept by database triggers; plans and defects in the online backup, whole like the places (§4.18)                              |
 | Guest archive and tiers                            | A guest (no account, one click) gets a summary copy of its latest passages and a private link; it cannot be restored, which is the account's backup; claiming reuses the pairing code and keeps the token; the plugin follows the service's `copy`, `maxPassages` and `historyFrom`, never a plan name; free plan keeps 12 months, kept once received; the user count is guests plus accounts, no other telemetry (§4.17) |
 | Shared landmark cache                              | The project's cache at `landmarks.chiplog.boats` (fixed address) is asked for a cell before Overpass, anonymously (cell indexes only), falling back to Overpass on a miss, an unusable answer or an unreachable cache; `landmarksCacheEnabled` (§4.13)                                                                                                                                                                    |
-| Erroneous readings                                 | Candidates found by comparison with the readings around them, discarded only by the crew; values blanked, never replaced; originals kept on a `manual_correction` line so a correction can be undone (§4.19)                                                                                                                                                                                                              |
+| Erroneous readings                                 | Candidates found by comparison with their immediate neighbours, discarded only by the crew; values blanked, never replaced; originals kept on a `manual_correction` line so a correction can be undone (§4.19)                                                                                                                                                                                                            |
 
 ### Remaining minor points (non-blocking for starting)
 

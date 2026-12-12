@@ -73,6 +73,25 @@ describe('erroneous readings', () => {
     assert.ok((await suspects()).every((item) => item.measure !== 'apparentWind'));
   });
 
+  it('leaves gusty weather alone, even far above the rest of the passage', async () => {
+    const gusts = [26, 25, 22, 26, 20, 19, 21];
+    gusts.forEach((knots, n) => {
+      ctx.db
+        .prepare('UPDATE track_points SET aws = ? WHERE time = ?')
+        .run(knots * KNOT, minute(10 + n));
+    });
+    assert.ok((await suspects()).every((item) => item.measure !== 'apparentWind'));
+  });
+
+  it('finds a glitch in the first reading', async () => {
+    ctx.db.prepare('UPDATE track_points SET aws = ? WHERE time = ?').run(60 * KNOT, minute(0));
+    const items = (await suspects()).filter((item) => item.measure === 'apparentWind');
+    assert.deepEqual(
+      items.map(({ from, count, typical }) => ({ from, count, typical })),
+      [{ from: minute(0), count: 1, typical: 14 * KNOT }]
+    );
+  });
+
   it('searches the passages of a date range', async () => {
     assert.equal((await suspects(`from=${at(-1)}`)).length, 2);
     assert.equal((await suspects(`from=${at(2)}`)).length, 0);
