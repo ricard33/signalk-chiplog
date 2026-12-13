@@ -121,11 +121,11 @@ Per-event authorship and skipper/crew permissions remain deferred to a V2 if the
 - Standard **GPX** export per entry or for a date range, generated on the fly from the SQLite database.
 - **Interactive map embedded in the webapp** (track displayed on tile background), in addition to export — no delegation
   to freeboard-sk for display. A small boat marker sits at the selected point, pointing along its heading (falling back
-  to course over ground); a scrubber under the map steps through the track's points, defaulting to the latest one so it
-  doubles as the boat's current position on a passage in progress. A band below it shows that point's time, SOG, COG,
-  STW, TWS, TWD, TWA and AWA — SI readings converted for display like everywhere else, TWA computed from TWD and heading
-  rather than stored. That map stays a Leaflet view of one passage; replaying a range of passages as an animation is a
-  separate surface with a renderer of its own (§4.12).
+  to course over ground); a scrubber under the map, with a button on each side to move one point back or forward, steps
+  through the track's points, defaulting to the latest one so it doubles as the boat's current position on a passage in
+  progress. A band below it shows that point's time, SOG, COG, STW, TWS, TWD, TWA and AWA — SI readings converted for
+  display like everywhere else, TWA computed from TWD and heading rather than stored. That map stays a Leaflet view of
+  one passage; replaying a range of passages as an animation is a separate surface with a renderer of its own (§4.12).
 
 ### 4.2 Engine/sail and stopped/underway detection
 

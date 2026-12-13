@@ -219,20 +219,20 @@ Open **Chiplog** from the Signal K webapps, or `/signalk-chiplog/`. Reading need
 - **Passage page** — links at the top to the previous and the next passage (or **Alt+←** and **Alt+→**), then a summary
   (distance, duration, average speed, the highest speed and wind seen, and the crew aboard), map of the track
   (OpenStreetMap with OpenSeaMap seamarks, which can be hidden) with a small boat marker at the selected point, a
-  scrubber under the map to step back and forth through its history (defaulting to the latest point, so it shows the
-  current position on a passage in progress) with a band of that point's time, SOG, COG, STW, TWS, TWD, TWA and AWA, the
-  marine weather forecast every 3 hours from departure, the tide forecast near the departure (place, high/low times and
-  heights, height curve) when one was fetched, the engine and sail periods, the boat's status (each engine's hour
-  counter at departure and arrival and the hours run, and the tank levels and battery charge, voltage and current noted
-  at departure), and the log: every reading and event in order, including handwritten notes. A passage in progress
-  refreshes every minute. Each line's comment can be edited (read/write access); a manoeuvre or note the crew logged
-  themselves can also be **redated** — automatic lines (alarms, autopilot, weather, corrections) can only be annotated.
-  Any line can be deleted (with the instrument reading taken when it was logged), and so can a reading on its own, which
-  needs an administrator. Correcting a time reads the position back from the track at that time, and leaves it empty
-  when the track has nothing within 2 minutes of it, since the entry was not made where it happened. A time outside the
-  passage, or in the future, is refused, and the departure manoeuvre that opened a passage is moved by changing that
-  passage's departure time in **Corrections** below. Under each position, in grey, its bearing and distance from the
-  nearest landmark.
+  scrubber under the map to step back and forth through its history, one point at a time with the arrows at either end
+  (defaulting to the latest point, so it shows the current position on a passage in progress) with a band of that
+  point's time, SOG, COG, STW, TWS, TWD, TWA and AWA, the marine weather forecast every 3 hours from departure, the tide
+  forecast near the departure (place, high/low times and heights, height curve) when one was fetched, the engine and
+  sail periods, the boat's status (each engine's hour counter at departure and arrival and the hours run, and the tank
+  levels and battery charge, voltage and current noted at departure), and the log: every reading and event in order,
+  including handwritten notes. A passage in progress refreshes every minute. Each line's comment can be edited
+  (read/write access); a manoeuvre or note the crew logged themselves can also be **redated** — automatic lines (alarms,
+  autopilot, weather, corrections) can only be annotated. Any line can be deleted (with the instrument reading taken
+  when it was logged), and so can a reading on its own, which needs an administrator. Correcting a time reads the
+  position back from the track at that time, and leaves it empty when the track has nothing within 2 minutes of it,
+  since the entry was not made where it happened. A time outside the passage, or in the future, is refused, and the
+  departure manoeuvre that opened a passage is moved by changing that passage's departure time in **Corrections** below.
+  Under each position, in grey, its bearing and distance from the nearest landmark.
 - **Erroneous readings** — a sensor glitch (62 kn of wind on a 20 kn day) need not stand as a record. The passage page
   lists the wind and speed readings that stand out sharply from the ones just before and after, and the position jumps;
   **Show on the map** goes there, and clicking the highest speed or wind in the summary does too. **Discard**

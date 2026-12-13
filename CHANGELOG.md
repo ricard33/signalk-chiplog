@@ -6,6 +6,10 @@ All notable changes to Chiplog are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **One position at a time**: a button on each side of the track scrubber moves the boat back or forward by one point.
+
 ### Changed
 
 - **Fewer false erroneous readings**: a wind or speed reading is now suspect only when it stands out sharply from the

@@ -548,9 +548,20 @@ main {
   margin-top: 0.75rem;
 }
 
-.scrubber-slider {
-  width: 100%;
+.scrubber-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   margin-bottom: 0.6rem;
+}
+
+.scrubber-slider {
+  flex: 1;
+  min-width: 0;
+}
+
+.scrubber-row .icon-button {
+  padding: 0.45rem;
 }
 
 .scrubber-facts {
