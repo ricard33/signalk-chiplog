@@ -8,6 +8,8 @@ All notable changes to Chiplog are documented here. The format follows
 
 ### Added
 
+- **Engine time and estimated fuel**: the Statistics page shows the time under engine, with its share, the time under
+  sail, and the fuel burnt, estimated from the new **Engine fuel consumption** setting.
 - **One position at a time**: a button on each side of the track scrubber moves the boat back or forward by one point.
 
 ### Changed

@@ -785,6 +785,12 @@ A page of its own (`#/statistics`, "Statistics" in the main menu) sums the logbo
   (each passage's elapsed time, stops within it included), top speed and strongest wind. Speeds are the highest reading
   in the passage's track and instrument snapshots; the wind is true wind, or apparent where a passage never had a true
   one, and says so.
+- **Engine and sailing time**, summed from the passages' engine and sail periods (§4.2) — stops count in neither — with
+  the engine's share of the two.
+- **Estimated fuel**: engine time multiplied by one consumption in litres per hour, set in the plugin configuration for
+  all engines together (`engineFuelRate`, 0 by default). Without it the figure is left out and the page says where to
+  set it: no default could be right for an unknown engine. It is not read from the tank levels, which a refill or the
+  boat's heel would distort.
 - **Longest passage without a stop**, by distance, with the time it took. A passage is cut wherever it stopped over — a
   lock or a lunch anchorage kept within one entry, or the stop a merge folded away (§3.1) — and each stretch is measured
   on its own from the track, so a 60 nm passage with a night in the middle counts as its two halves. A passage that

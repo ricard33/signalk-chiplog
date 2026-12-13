@@ -54,12 +54,25 @@ function PeriodPicker({ from, to, onChange }) {
 function Summary({ stats }) {
   const { t, format } = useLocale();
   const wind = format.speed(stats.maxWindSpeed);
+  const propelled = stats.engineDuration + stats.sailDuration;
+  const engineTime = format.duration(stats.engineDuration);
   const tiles = [
     [t('statistics.count'), stats.count],
     [t('statistics.first'), format.date(stats.firstTime)],
     [t('statistics.last'), format.date(stats.lastTime)],
     [t('statistics.distance'), format.distance(stats.distance)],
     [t('statistics.duration'), format.duration(stats.duration)],
+    [
+      t('statistics.engine'),
+      propelled > 0
+        ? `${engineTime} (${format.percent(stats.engineDuration / propelled)})`
+        : engineTime
+    ],
+    [t('statistics.sail'), format.duration(stats.sailDuration)],
+    [
+      t('statistics.fuel'),
+      stats.fuelConsumption === null ? '—' : `≈ ${format.volume(stats.fuelConsumption)}`
+    ],
     [t('statistics.maxSpeed'), format.speed(stats.maxSpeed) || '—'],
     [
       t('statistics.maxWind'),
@@ -77,6 +90,7 @@ function Summary({ stats }) {
         `
       )}
     </dl>
+    ${stats.fuelConsumption === null && html`<p class="muted">${t('statistics.fuelUnset')}</p>`}
   `;
 }
 

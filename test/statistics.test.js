@@ -124,6 +124,16 @@ describe('GET /statistics', () => {
     assert.ok(body.duration > 12 * 3600 + 3600);
   });
 
+  it('totals the engine and sailing time, with no fuel estimate unless a rate is set', async () => {
+    ctx.db.prepare('UPDATE log_entries SET engine_duration = 5400 WHERE id = ?').run(short);
+
+    const body = await statistics();
+
+    assert.equal(body.engineDuration, 5400);
+    assert.equal(body.sailDuration, 36000);
+    assert.equal(body.fuelConsumption, null);
+  });
+
   it('reports the highest speed and wind, preferring true wind to apparent', async () => {
     const body = await statistics();
 
@@ -265,5 +275,21 @@ describe('GET /statistics', () => {
     const { status } = await ctx.request('GET', '/statistics?from=yesterday');
 
     assert.equal(status, 400);
+  });
+});
+
+describe('GET /statistics with an engine consumption', () => {
+  it('estimates the fuel burnt from the engine time, in cubic metres', async () => {
+    const ctx = await startServer({ config: { engineFuelRate: 4 } });
+    try {
+      insertEntry(ctx.db, { start_time: at(0), end_time: at(3), engine_duration: 5400 });
+
+      const { body } = await ctx.request('GET', '/statistics');
+
+      // An hour and a half at 4 L/h.
+      assert.equal(body.fuelConsumption, 0.006);
+    } finally {
+      await ctx.close();
+    }
   });
 });

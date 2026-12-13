@@ -249,11 +249,12 @@ Open **Chiplog** from the Signal K webapps, or `/signalk-chiplog/`. Reading need
   - delete a passage (admin).
 - **Statistics** — the logbook summed up over a period: a shortcut (all time, this month, last month, the last 12
   months, this year, last year) or a range picked in a calendar with two clicks, the first and the last day. It gives
-  the number of passages, the dates of the first and the last, total distance, time under way, top speed and strongest
-  wind, the longest passage without a stop (a passage with a stopover counts as its stretches between stops) with its
-  distance and time, the flags of the countries visited, and the top 5 passages by duration, distance, average speed,
-  top speed and wind. Countries come from the place names, so they need geocoding enabled and the boat online now and
-  then; places named before this existed fill in by themselves.
+  the number of passages, the dates of the first and the last, total distance, time under way, engine and sailing time,
+  an estimate of the fuel burnt (see the engine consumption setting), top speed and strongest wind, the longest passage
+  without a stop (a passage with a stopover counts as its stretches between stops) with its distance and time, the flags
+  of the countries visited, and the top 5 passages by duration, distance, average speed, top speed and wind. Countries
+  come from the place names, so they need geocoding enabled and the boat online now and then; places named before this
+  existed fill in by themselves.
 - **Animation** — pick a period (kept in the page's address, so a reload or a shared link keeps it) and every passage in
   it replays on the map, one after another, the port time skipped. The film opens on the whole navigation and zooms down
   to the first position in two seconds, and pulls back out to the whole navigation at the end. The map follows the boat
@@ -479,6 +480,7 @@ In the Signal K admin, **Apps & Plugins → Configuration → Chiplog**.
 | Stop duration within which a new departure continues the passage | 30 min                                           | A passage closes when the boat stops; leaving again sooner reopens it, the stop kept as a stopover.                                                                                                          |
 | Under-way speed without navigation.state                         | 1 kn                                             | Used only without signalk-autostate: under way above it, stopped below half of it.                                                                                                                           |
 | Propulsion assumed without engine data                           | sail                                             | When nothing says whether the engine is running. Set to engine on a motorboat.                                                                                                                               |
+| Engine fuel consumption at cruising speed                        | 0 L/h                                            | All engines together. Times the engine time, it gives the statistics page's estimated fuel; 0 leaves it out.                                                                                                 |
 | Instrument snapshot interval                                     | 60 min                                           | Readings on this clock boundary during a passage.                                                                                                                                                            |
 | Track point interval                                             | 15 s                                             | A track point at least this often while moving.                                                                                                                                                              |
 | Place matching radius                                            | 200 m                                            | A departure or arrival this close to a known place takes its name.                                                                                                                                           |

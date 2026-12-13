@@ -87,6 +87,11 @@ export const MESSAGES = {
     'statistics.last': 'Last passage',
     'statistics.distance': 'Total distance',
     'statistics.duration': 'Time under way',
+    'statistics.engine': 'Engine time',
+    'statistics.sail': 'Sailing time',
+    'statistics.fuel': 'Estimated fuel',
+    'statistics.fuelUnset':
+      'To estimate the fuel burnt, set the engine consumption in the plugin settings.',
     'statistics.maxSpeed': 'Top speed',
     'statistics.maxWind': 'Strongest wind',
     'statistics.apparent': '{speed} (apparent)',
@@ -769,6 +774,11 @@ export const MESSAGES = {
     'statistics.last': 'Dernière navigation',
     'statistics.distance': 'Distance totale',
     'statistics.duration': 'Temps en navigation',
+    'statistics.engine': 'Temps au moteur',
+    'statistics.sail': 'Temps à la voile',
+    'statistics.fuel': 'Carburant estimé',
+    'statistics.fuelUnset':
+      'Pour estimer le carburant consommé, renseignez la consommation du moteur dans les réglages du plugin.',
     'statistics.maxSpeed': 'Vitesse max',
     'statistics.maxWind': 'Vent max',
     'statistics.apparent': '{speed} (apparent)',

@@ -176,6 +176,9 @@ Query: `from`/`to`, filtering on `startTime` like `GET /entries`. The figures of
   "count": 42,
   "distance": 1234567,
   "duration": 456789,
+  "engineDuration": 54000,
+  "sailDuration": 370800,
+  "fuelConsumption": 0.045,
   "firstTime": "2026-03-14T07:30:00.000Z",
   "lastTime": "2026-09-13T15:47:30.000Z",
   "maxSpeed": 5.2,
@@ -197,6 +200,8 @@ Query: `from`/`to`, filtering on `startTime` like `GET /entries`. The figures of
 
 - `count`, `distance` (metres) and `duration` (seconds) are those of `GET /entries/stats`; a passage in progress counts
   up to now everywhere. `firstTime` is the earliest start and `lastTime` the latest end, or `null` when nothing matches.
+- `engineDuration` and `sailDuration` (seconds) sum those of the passages; stops count in neither. `fuelConsumption`
+  (m³) is the engine time multiplied by the configured `engineFuelRate`, or `null` when none is set.
 - `maxSpeed` and `maxWindSpeed` are in m/s, `null` when no passage has a reading. The wind is true wind, or apparent
   where a passage had no true one; `maxWindApparent` says which it is for the strongest.
 - `longestNonStop` is the greatest distance of a stretch between two stops — a passage cut at each of its `stopover`

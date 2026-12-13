@@ -120,6 +120,14 @@ module.exports = function (app) {
         enum: ['sail', 'engine'],
         default: PROPULSION_DEFAULTS.defaultPropulsion
       },
+      engineFuelRate: {
+        type: 'number',
+        title: 'Engine fuel consumption at cruising speed (L/h)',
+        description:
+          'All engines together. The statistics page multiplies it by the engine time to estimate the fuel burnt; 0 leaves the estimate out',
+        default: 0,
+        minimum: 0
+      },
       observationIntervalMinutes: {
         type: 'number',
         title: 'Instrument snapshot interval (minutes)',
@@ -661,6 +669,7 @@ module.exports = function (app) {
         fallbackUnderwaySpeed:
           config.fallbackUnderwaySpeed ?? DETECTION_DEFAULTS.fallbackUnderwaySpeed,
         defaultPropulsion: config.defaultPropulsion ?? PROPULSION_DEFAULTS.defaultPropulsion,
+        engineFuelRate: config.engineFuelRate ?? 0,
         observationIntervalMinutes:
           config.observationIntervalMinutes ?? OBSERVATION_DEFAULTS.observationIntervalMinutes,
         trackIntervalSeconds: config.trackIntervalSeconds ?? TRACK_DEFAULTS.trackIntervalSeconds,
