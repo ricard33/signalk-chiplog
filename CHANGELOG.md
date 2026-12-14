@@ -6,11 +6,14 @@ All notable changes to Chiplog are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.23.0] - 2026-12-13
+
 ### Added
 
 - **Import from JSON files**: the webapp's new **Import** page adds passages from a Chiplog JSON export — another
   logbook's, or this one's before a reinstallation — with their log entries and crew. Passages already in the logbook
-  are skipped, so a file can be imported twice safely.
+  are skipped, so a file can be imported twice safely. A passage the logbook refuses is listed at the end without
+  stopping the others.
 - **API**: `POST /entries` takes the passage's `events` and `crew` (feature `importEvents`).
 
 ### Changed
@@ -701,7 +704,8 @@ First release.
 - REST API under `/plugins/signalk-chiplog/api`, documented in [docs/API.md](docs/API.md).
 - Single SQLite database through Node's built-in `node:sqlite`: no native module to build.
 
-[Unreleased]: https://github.com/ricard33/signalk-chiplog/compare/v2.22.0...HEAD
+[Unreleased]: https://github.com/ricard33/signalk-chiplog/compare/v2.23.0...HEAD
+[2.23.0]: https://github.com/ricard33/signalk-chiplog/compare/v2.22.0...v2.23.0
 [2.22.0]: https://github.com/ricard33/signalk-chiplog/compare/v2.21.1...v2.22.0
 [2.21.1]: https://github.com/ricard33/signalk-chiplog/compare/v2.21.0...v2.21.1
 [2.21.0]: https://github.com/ricard33/signalk-chiplog/compare/v2.20.1...v2.21.0
