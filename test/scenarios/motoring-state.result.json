@@ -43,7 +43,7 @@
       "endPlace": "46.2076N 1.1686W",
       "endPlacePending": true,
       "closedBy": "detection",
-      "lastMovingAt": "2026-09-13T08:44:15.000Z",
+      "lastMovingAt": "2026-09-13T08:44:30.000Z",
       "stoppedSince": null,
       "distance": 6736.8,
       "engineDuration": 1200,
@@ -116,10 +116,10 @@
   "observations": [
     {
       "passage": 0,
-      "time": "2026-09-13T08:05:15.000Z",
+      "time": "2026-09-13T08:05:30.000Z",
       "reason": "entry_start",
       "position": [
-        46.147016,
+        46.147432,
         -1.1686
       ],
       "values": {

@@ -196,12 +196,62 @@ describe('passage detection', () => {
 
       // The other way round, a transponder left at "under way using engine"
       // is followed just the same: correcting that is the server's business.
-      boat.sail(10, {
-        sog: 0,
-        stateSources: { 'signalk-autostate.XX': 'moored', 'nmea0183.AI': 'motoring' }
-      });
+      // Only standing still holds back the departure it announces.
+      const stateSources = { 'signalk-autostate.XX': 'moored', 'nmea0183.AI': 'motoring' };
+      boat.sail(10, { sog: 0, stateSources });
+      assert.equal(boat.detector.motion(), 'stopped');
+      assert.equal(boat.entries().length, 0);
 
+      boat.sail(5, { sog: 5, stateSources });
       assert.equal(boat.detector.motion(), 'underway');
+      assert.equal(boat.entries().length, 1);
+    });
+
+    // signalk-autostate reports "sailing" the moment the anchor alarm is
+    // disarmed, and "moored" ten minutes later when the boat has not moved.
+    it('opens no passage when the anchor alarm is disarmed before leaving', () => {
+      boat = createBoat()
+        .start()
+        .sail(30, { sog: 0.2, state: 'anchored' })
+        .sail(10, { sog: 0.2, state: 'sailing' })
+        .sail(60, { sog: 0.2, state: 'moored' });
+
+      assert.equal(boat.entries().length, 0);
+      assert.equal(boat.detector.mode(), 'autostate');
+    });
+
+    it('does not reopen the last passage when the anchor alarm is disarmed', () => {
+      boat = createBoat({ settings: { stopClosureMinutes: 60 } })
+        .start()
+        .sail(5, { sog: 0, state: 'moored' })
+        .sail(30, { sog: 5, state: 'sailing' })
+        .sail(10, { sog: 0, state: 'anchored' });
+      let [entry] = boat.entries();
+      assert.equal(entry.state, 'closed');
+      const endTime = entry.end_time;
+
+      boat.sail(10, { sog: 0, state: 'sailing' }).sail(5, { sog: 0, state: 'moored' });
+
+      [entry] = boat.entries();
+      assert.equal(boat.entries().length, 1);
+      assert.equal(entry.state, 'closed');
+      assert.equal(entry.end_time, endTime);
+      assert.equal(boat.events().filter((event) => event.type === 'stopover').length, 0);
+    });
+
+    it('opens the passage once the boat moves after the anchor alarm is disarmed', () => {
+      boat = createBoat()
+        .start()
+        .sail(30, { sog: 0, state: 'anchored' })
+        .sail(3, { sog: 0, state: 'sailing' });
+      assert.equal(boat.entries().length, 0);
+
+      const leftAt = boat.nextTick();
+      boat.sail(5, { sog: 5, state: 'sailing' });
+
+      const [entry] = boat.entries();
+      assert.equal(entry.state, 'active');
+      assert.equal(entry.start_time, iso(leftAt));
     });
 
     it('uses the only source there is, whatever it is', () => {

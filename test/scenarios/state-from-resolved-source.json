@@ -1,5 +1,5 @@
 {
-  "description": "Detection follows the source the server resolved navigation.state to, the last one published.",
+  "description": "Detection follows the source the server resolved navigation.state to, the last one published -- though an under-way state from a transponder at the berth opens no passage while the boat stands still.",
   "steps": [
     {
       "sail": 10,

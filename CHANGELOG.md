@@ -6,6 +6,12 @@ All notable changes to Chiplog are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **No empty passage when the anchor alarm is disarmed**: signalk-autostate reports the boat under way the moment its
+  anchor alarm is disarmed, so disarming it on waking up opened a passage that closed again ten minutes later. A passage
+  now only starts once speed over ground shows the boat moving.
+
 ## [2.23.0] - 2026-12-13
 
 ### Added
