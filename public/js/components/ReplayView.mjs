@@ -107,7 +107,9 @@ function Outcome({ status }) {
   return null;
 }
 
-export function ReplayView() {
+// Reconstructing past passages from the server's history: a section of the
+// import page.
+export function ReplaySection() {
   const { t } = useLocale();
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -155,9 +157,8 @@ export function ReplayView() {
   const navigationActive = error?.code === 'replay_navigation_active';
 
   return html`
-    <h1 class="page-title">${t('replay.title')}</h1>
-
     <section class="card">
+      <h2>${t('replay.title')}</h2>
       <p>${t('replay.intro')}</p>
       <${DateRangePicker}
         from=${from}

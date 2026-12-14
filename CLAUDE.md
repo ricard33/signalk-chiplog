@@ -20,7 +20,6 @@ npm run format:check  # prettier --check .
 node scripts/vendor.js  # refresh public/vendor/ (also run by `prepare` on npm install)
 npm run scenarios     # record test/scenarios/*.result.json after changing a logbook rule (see its README)
 npm run demo:seed -- <data dir>  # four demo passages around La Rochelle, dated relative to now
-npm run import:postgsail -- <trips.geojson> --url <server> [--token <token>]  # PostgSail GeoJSON export, through the API
 ```
 
 `scripts/seed-demo.js` writes straight into `<data dir>/chiplog.sqlite` (for a Signal K install:
@@ -76,9 +75,9 @@ them, and keeps the originals in the `manual_correction` event so `revertCorrect
 column added to `track_points` or `observations` must be added to its `TRACK_COLUMNS` or `MEASURES`.
 
 `lib/passage-import.js` adds a finished passage recorded elsewhere (`POST /entries`, SPEC §4.15): one transaction,
-refused when it overlaps a passage on record. `scripts/import-postgsail.js` is its client for PostgSail GeoJSON exports
-— a plain Node script that reaches the logbook only through the API, so it works against a remote server; keep it that
-way. `test/passage-import.test.js` covers both.
+refused when it overlaps a passage on record. Its client is the webapp's Import page, which reads Chiplog JSON exports
+with `public/js/passage-files.mjs` (pure, tested under Node). A column added to a table a passage carries must reach
+that module as well as the export, or an import loses it. `test/passage-import.test.js` covers both.
 
 `lib/detection.js` is the passage state machine; SPEC §4.2 describes its behaviour. `index.js` runs its `tick()` every
 15 seconds and reports the outcome as the plugin status. Within that tick and transaction, `lib/propulsion-detector.js`

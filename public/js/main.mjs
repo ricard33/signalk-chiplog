@@ -5,9 +5,9 @@ import { createLocale, LocaleProvider, useLocale, useRoute } from './context.mjs
 import { pickLanguage } from './i18n.mjs';
 import { AnimationView } from './components/AnimationView.mjs';
 import { ExportView } from './components/ExportView.mjs';
+import { ImportView } from './components/ImportView.mjs';
 import { LogView } from './components/LogView.mjs';
 import { PassageView } from './components/PassageView.mjs';
-import { ReplayView } from './components/ReplayView.mjs';
 import { StatisticsView } from './components/StatisticsView.mjs';
 import { StatusBar } from './components/StatusBar.mjs';
 import { ConnectionToast } from './components/common.mjs';
@@ -27,7 +27,7 @@ function Page({ route }) {
     // hash starts on those dates rather than keeping the previous ones.
     return html`<${AnimationView} key=${`${route.from}/${route.to}`} from=${route.from} to=${route.to} />`;
   }
-  return route.name === 'replay' ? html`<${ReplayView} />` : html`<${LogView} />`;
+  return route.name === 'import' ? html`<${ImportView} />` : html`<${LogView} />`;
 }
 
 function Shell() {
@@ -46,7 +46,7 @@ function Shell() {
         <a href="#/statistics" aria-current=${current('statistics')}>${t('nav.statistics')}</a>
         <a href="#/animation" aria-current=${current('animation')}>${t('nav.animation')}</a>
         <a href="#/export" aria-current=${current('export')}>${t('nav.export')}</a>
-        <a href="#/replay" aria-current=${current('replay')}>${t('nav.replay')}</a>
+        <a href="#/import" aria-current=${current('import')}>${t('nav.import')}</a>
         <a href="entry/">${t('nav.entry')}</a>
       </nav>
     </header>

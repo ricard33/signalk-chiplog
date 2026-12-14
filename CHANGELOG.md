@@ -6,6 +6,21 @@ All notable changes to Chiplog are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Import from JSON files**: the webapp's new **Import** page adds passages from a Chiplog JSON export — another
+  logbook's, or this one's before a reinstallation — with their log entries and crew. Passages already in the logbook
+  are skipped, so a file can be imported twice safely.
+- **API**: `POST /entries` takes the passage's `events` and `crew` (feature `importEvents`).
+
+### Changed
+
+- The **Retrospective** page is now part of the **Import** page.
+
+### Removed
+
+- The command-line passage import script: passages are imported from the **Import** page.
+
 ## [2.22.0] - 2026-12-12
 
 ### Added

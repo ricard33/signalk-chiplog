@@ -32,7 +32,7 @@ English and French, chosen from the browser's language.
 - [Online backup](#online-backup-)
 - [Passage summary emails](#passage-summary-emails-)
 - [Retrospective analysis](#retrospective-analysis-)
-- [Importing from PostgSail](#importing-from-postgsail-)
+- [Importing passages](#importing-passages-)
 - [Companion apps](#companion-apps-)
 - [Privacy and online services](#privacy-and-online-services-)
 - [Troubleshooting](#troubleshooting-)
@@ -271,11 +271,12 @@ Open **Chiplog** from the Signal K webapps, or `/signalk-chiplog/`. Reading need
 - **Export** — download the whole logbook or a date range as a PDF logbook to print, JSON, CSV or GPX, and write the
   abandon-ship copy to the USB drive now (admin). The PDF is written in the webapp's language and the device's time
   zone.
-- **Retrospective** (admin) — reconstruct past passages for a date range from an InfluxDB history (see
+- **Import** (admin) — add passages from another Chiplog logbook's JSON export (see
+  [Importing passages](#importing-passages-)), and reconstruct past passages for a date range from a history (see
   [Retrospective analysis](#retrospective-analysis-)).
 
-Every date range in the webapp — Statistics, Animation, Export and Retrospective — is picked the same way: one button
-showing the period, and a calendar under it where two clicks, the first and the last day, make the range. Statistics has
+Every date range in the webapp — Statistics, Animation, Export and Import — is picked the same way: one button showing
+the period, and a calendar under it where two clicks, the first and the last day, make the range. Statistics has
 shortcuts beside it; where any date is allowed, the calendar has an _Any date_ button to clear the range.
 
 **Helm entry** in the top bar opens the tablet entry app.
@@ -653,9 +654,9 @@ Signal K log and that passage is not retried; fix the settings and resend it wit
 ## Retrospective analysis 🕓
 
 Already have a history of the boat's Signal K data before Chiplog was installed, or from a period the plugin was
-stopped? The **Retrospective** page (admin access) reconstructs those passages from it, using the exact same detection
-Chiplog runs live — the same thresholds, so a reconstructed passage is one Chiplog would have logged had it been running
-at the time.
+stopped? The **Retrospective analysis** section of the **Import** page (admin access) reconstructs those passages from
+it, using the exact same detection Chiplog runs live — the same thresholds, so a reconstructed passage is one Chiplog
+would have logged had it been running at the time.
 
 - Choose a history source in **Apps & Plugins → Configuration**:
   - **Signal K History API** (recommended) reads the server's active history provider, such as
@@ -664,11 +665,11 @@ at the time.
   - **InfluxDB 1.x (legacy)** requires [signalk-to-influxdb](https://github.com/tkurki/signalk-to-influxdb) to have
     written the boat's data into an InfluxDB 1.x database — local or on another machine — set with host, port, database,
     and a username/password if it needs one.
-- Pick a **from** and **to** date on the Retrospective page and start it. It runs in the background — the page shows its
-  progress — and can be cancelled at any point; a first quick pass finds when the boat moved, and only those stretches
-  are then fetched and reconstructed, so weeks in port take next to no time. Once done, the page sums up what it added:
-  passages, distance, time under engine and sail, track points and events; what was already reconstructed up to that
-  point stays on record.
+- Pick a **from** and **to** date in that section and start it. It runs in the background — the page shows its progress
+  — and can be cancelled at any point; a first quick pass finds when the boat moved, and only those stretches are then
+  fetched and reconstructed, so weeks in port take next to no time. Once done, the page sums up what it added: passages,
+  distance, time under engine and sail, track points and events; what was already reconstructed up to that point stays
+  on record.
 - **Refuses to run while a passage is under way**, whatever the date range asked for — it would be reconstructing
   history through the same detection that is simultaneously tracking the live passage.
 - **Refuses a range that overlaps a passage already logged**, to avoid a duplicate or a conflicting one. Reconstruction
@@ -679,31 +680,19 @@ at the time.
   track has one point per **Track point interval**. Everything else read from a continuously published path — position,
   speed, wind, engine, autopilot, depth, barometer — is reconstructed the same as live.
 
-## Importing from PostgSail 📥
+## Importing passages 📥
 
-Kept your logbook with [PostgSail](https://github.com/xbgmsharp/postgsail) until now? Its GeoJSON export — one trip or
-several — comes into Chiplog with the script `scripts/import-postgsail.js`, run from a checkout of this repository (Node
-22.13 or later, nothing to install). It talks to the plugin's REST API, so the logbook can be on the boat's Signal K
-server while you run it from your own computer.
+The **Import** page (admin access) adds passages from the JSON export of a Chiplog logbook (Export page, JSON, or a
+passage file of the USB copy) — another boat's, or this one's from before a reinstallation. Pick one file or several.
 
-```bash
-node scripts/import-postgsail.js PostgSail_Trip.geojson --url http://boat.local:3000 --token <token>
-```
-
-- **Administrator access.** Give the token of an administrator with `--token` (or `CHIPLOG_TOKEN`), or sign in with
-  `--user` and `--password` (or `CHIPLOG_PASSWORD`); a server without Signal K security needs neither.
-- **Each trip becomes a passage**, with its track, wind and speed, the engine and sail periods read from PostgSail's
-  _sailing_ and _motoring_ status, the places from the trip name, and instrument snapshots every hour on the clock
-  (`--observation-interval <minutes>`, `0` for none).
-- **Safe to run again.** A passage that overlaps one already in the logbook is skipped, so a run cut short is finished
-  by running the same command; nothing is duplicated. `--dry-run` lists what the file holds without sending anything.
-- **Boat state at departure.** PostgSail's tank level is taken as the fuel tank, and its voltage and state of charge as
-  the house battery, noted like Chiplog does live.
-- **Not imported:** PostgSail's own distance — Chiplog sums the track, as for every passage, which lands within a few
-  percent of it.
-- Place names come as PostgSail has them. Passages near a place Chiplog already knows are named the same; the countries
-  and landmarks are then looked up in the background, like for any passage. Tide and weather forecasts are not fetched
-  for passages this old.
+- **Each passage comes whole:** track, readings, engine and sail periods, places, distance, tanks and batteries noted at
+  departure, log entries (manoeuvres, notes, drawings, alarms) and crew, added to the roster if needed.
+- **Not imported:** reading corrections — the passage arrives as corrected, but the correction cannot be undone here —
+  and a passage still under way.
+- **Safe to repeat.** The page lists what each file holds before importing, then sends the passages oldest first; a
+  passage already in the logbook, or overlapping one, is skipped, so importing the same file twice changes nothing.
+- Passages near a place Chiplog already knows are named the same; the countries and landmarks are then looked up in the
+  background, like for any passage. Tide and weather forecasts are not fetched for passages this old.
 
 ## Companion apps 🧭
 
@@ -869,7 +858,6 @@ npm install          # also copies the browser libraries into public/vendor/
 npm test
 npm run lint
 npm run demo:seed -- /tmp/chiplog-demo   # a demo logbook to try the webapps with
-npm run import:postgsail -- <trips.geojson> --url <server>   # see Importing from PostgSail
 ```
 
 The functional specification is in [docs/SPEC.md](docs/SPEC.md), the data model in

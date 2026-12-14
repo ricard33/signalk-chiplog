@@ -49,7 +49,15 @@ describe('plugin', () => {
         logbookId: ctx.db.prepare('SELECT id FROM logbook_identity').get().id,
         apiVersions: [1],
         pluginVersion: require('../package.json').version,
-        features: ['plans', 'defects', 'changes', 'endTanks', 'planCompanion', 'propulsionSwitch']
+        features: [
+          'plans',
+          'defects',
+          'changes',
+          'endTanks',
+          'planCompanion',
+          'propulsionSwitch',
+          'importEvents'
+        ]
       });
     });
 

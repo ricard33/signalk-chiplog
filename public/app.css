@@ -1245,7 +1245,16 @@ button.preset-on {
   margin: 0.5rem 0;
 }
 
-/* Retrospective analysis */
+/* Import and retrospective analysis */
+
+.import-files {
+  margin: 1rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.import-files li {
+  margin: 0.3rem 0;
+}
 
 .replay-actions {
   display: flex;

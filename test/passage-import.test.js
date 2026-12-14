@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
-const { describe, it, beforeEach, afterEach } = require('node:test');
-const { convertGeoJson, importPassages } = require('../scripts/import-postgsail');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { describe, it, before, beforeEach, afterEach } = require('node:test');
 const { at, insertEntry, startServer } = require('./helpers');
 
 const START = { lat: 46.1466, lon: -1.1686 };
@@ -226,140 +227,171 @@ describe('POST /entries', () => {
   });
 });
 
-// One trip of four positions and one of three, in PostgSail's units.
-function feature(time, lon, lat, properties = {}) {
-  return {
-    type: 'Feature',
-    geometry: { type: 'Point', coordinates: [lon, lat] },
-    properties: {
-      time,
-      status: 'sailing',
-      speedoverground: 5,
-      courseovergroundtrue: 90,
-      heading: 450,
-      truewindspeed: 10,
-      truewinddirection: -90,
-      windangleapparent: -120,
-      windspeedapparent: 12,
-      outsidetemperature: 300,
-      watertemperature: 301,
-      outsidepressure: null,
-      depth: null,
-      tanklevel: 0.95,
-      voltage: 13.34000015258789,
-      stateofcharge: 0.5979999923706054,
-      ...properties
+describe('Chiplog export import', () => {
+  let source;
+  let target;
+  let convertPassageFile;
+
+  before(async () => {
+    ({ convertPassageFile } = await import(
+      pathToFileURL(path.join(__dirname, '../public/js/passage-files.mjs')).href
+    ));
+  });
+
+  beforeEach(async () => {
+    source = await startServer();
+    target = await startServer();
+  });
+
+  afterEach(() => {
+    source.close();
+    target.close();
+  });
+
+  it('carries a passage from one logbook to another through its JSON export', async () => {
+    await source.request(
+      'POST',
+      '/entries',
+      passage({
+        events: [
+          { time: at(0.2), type: 'manoeuvre', subtype: 'tack', position: START },
+          { time: at(0.4), type: 'text_annotation', comment: 'Dolphins', clientRef: 'ref-1' },
+          {
+            time: at(0.6),
+            type: 'handwritten_annotation',
+            payload: { strokes: [{ points: [{ x: 1, y: 2, t: 0 }] }] }
+          },
+          { time: at(1), type: 'sk_alarm', subtype: 'notifications.depth', source: 'auto' }
+        ],
+        crew: [{ name: 'Anne', role: 'skipper' }, { name: 'Paul' }]
+      })
+    );
+    const { body: exported } = await source.request('GET', '/export?format=json');
+
+    const { passages, skipped } = convertPassageFile(exported);
+    assert.equal(skipped, 0);
+    assert.equal(passages.length, 1);
+    assert.equal(passages[0].label, `La Rochelle → Saint-Martin (${at(0)})`);
+
+    const imported = await target.request('POST', '/entries', passages[0].body);
+    assert.equal(imported.status, 201);
+    const again = await target.request('POST', '/entries', passages[0].body);
+    assert.equal(again.body.error.code, 'entry_overlaps');
+
+    const { body: original } = await source.request('GET', '/entries/1');
+    const { body: copy } = await target.request('GET', '/entries/1');
+    for (const field of [
+      'startTime',
+      'endTime',
+      'startPosition',
+      'endPosition',
+      'startPlaceName',
+      'endPlaceName',
+      'distance',
+      'engineDuration',
+      'sailDuration',
+      'startTanks',
+      'startBatteries'
+    ]) {
+      assert.deepEqual(copy[field], original[field], field);
     }
-  };
-}
+    const track = async (ctx) => (await ctx.request('GET', '/entries/1/track')).body;
+    assert.deepEqual(await track(target), await track(source));
+    const events = async (ctx) =>
+      (await ctx.request('GET', '/entries/1/events')).body.items.map(
+        ({ time, type, subtype, position, comment, payload, source: origin, clientRef }) => ({
+          time,
+          type,
+          subtype,
+          position,
+          comment,
+          payload,
+          origin,
+          clientRef
+        })
+      );
+    assert.equal((await events(target)).length, 4);
+    assert.deepEqual(await events(target), await events(source));
+    const crew = async (ctx) =>
+      (await ctx.request('GET', '/entries/1')).body.crew.map(({ name, role }) => ({ name, role }));
+    assert.deepEqual(await crew(target), [
+      { name: 'Anne', role: 'skipper' },
+      { name: 'Paul', role: null }
+    ]);
+  });
 
-const EXPORT = {
-  type: 'FeatureCollection',
-  features: [
-    feature('2026-08-16T12:00:00+00:00', -61.0, 14.5, {
-      trip: { name: 'Les Trois-Îlets → Anse Noire', distance: 1.2, duration: 'PT1H' }
-    }),
-    feature('2026-08-16T12:30:00.500+00:00', -61.01, 14.51, { status: 'motoring' }),
-    feature('2026-08-16T13:00:00+00:00', -61.02, 14.52, { status: 'motoring' }),
-    feature('2026-08-16T13:20:00+00:00', -61.03, 14.53, { status: 'moored', speedoverground: 0 }),
-    feature('2026-08-16T15:00:00+00:00', -61.03, 14.53, {
-      trip: { name: 'Renamed by hand', distance: 0.1, duration: 'PT1H' }
-    }),
-    feature('2026-08-16T15:10:00+00:00', -61.04, 14.54, { outsidepressure: 1013 }),
-    feature('2026-08-16T16:00:00+00:00', -61.05, 14.55, { trip: { name: 'Lonely' } })
-  ]
-};
+  it('leaves out a passage still under way, and an unnamed place stays unnamed', async () => {
+    const data = {
+      entries: [
+        { entry: { startTime: at(0), endTime: null } },
+        {
+          entry: {
+            startTime: at(1),
+            endTime: at(2),
+            startPosition: START,
+            startPlaceName: '46°08.8′N 1°10.1′W',
+            startPlacePending: true,
+            endPosition: { lat: null, lon: null },
+            startTanks: null
+          },
+          trackPoints: [{ time: at(1), lat: null, lon: null, sog: 1 }],
+          observations: [
+            { id: 4, time: at(1), reason: 'periodic', position: null, engineRuntimes: null }
+          ],
+          propulsion: [{ id: 2, type: 'engine', startTime: at(1), endTime: at(2), source: 'auto' }],
+          events: [
+            {
+              id: 7,
+              entryId: 3,
+              time: at(1.5),
+              type: 'text_annotation',
+              subtype: null,
+              position: null,
+              comment: 'Reef taken',
+              payload: null,
+              source: 'manual',
+              clientRef: 'abc',
+              createdAt: at(1.5)
+            },
+            { id: 8, time: at(1.6), type: 'manual_correction', payload: { measure: 'tws' } }
+          ],
+          crew: [{ id: 1, crewMemberId: 4, name: 'Anne', role: 'skipper' }]
+        }
+      ]
+    };
 
-describe('PostgSail conversion', () => {
-  it('cuts the export into passages at each trip, leaving out one with a single position', () => {
-    const { passages, skipped } = convertGeoJson(EXPORT);
+    const { passages, skipped } = convertPassageFile(data);
 
     assert.equal(skipped, 1);
-    assert.equal(passages.length, 2);
-    assert.equal(passages[0].body.startTime, '2026-08-16T12:00:00.000Z');
-    assert.equal(passages[0].body.endTime, '2026-08-16T13:20:00.000Z');
-    assert.equal(passages[0].body.trackPoints.length, 4);
-    assert.equal(passages[1].body.trackPoints.length, 2);
+    assert.deepEqual(passages[0].body, {
+      startTime: at(1),
+      endTime: at(2),
+      startPosition: START,
+      startTanks: [],
+      endTanks: [],
+      startBatteries: [],
+      trackPoints: [],
+      observations: [{ time: at(1), reason: 'periodic' }],
+      propulsion: [{ type: 'engine', startTime: at(1), endTime: at(2) }],
+      events: [
+        {
+          time: at(1.5),
+          type: 'text_annotation',
+          comment: 'Reef taken',
+          source: 'manual',
+          clientRef: 'abc'
+        }
+      ],
+      crew: [{ name: 'Anne', role: 'skipper' }]
+    });
   });
 
-  it('notes the fuel level of the first position as the tank at departure', () => {
-    const [first, second] = convertGeoJson(EXPORT).passages;
-
-    assert.deepEqual(first.body.startTanks, [{ type: 'fuel', id: '0', level: 0.95 }]);
-    assert.deepEqual(second.body.startTanks, [{ type: 'fuel', id: '0', level: 0.95 }]);
-  });
-
-  it('notes the house battery of the first position at departure', () => {
-    const [first] = convertGeoJson(EXPORT).passages;
-
-    assert.deepEqual(first.body.startBatteries, [
-      { id: 'house', voltage: 13.34, stateOfCharge: 0.598 }
-    ]);
-  });
-
-  it('reads the places from the trip name, when it has them', () => {
-    const [first, second] = convertGeoJson(EXPORT).passages;
-
-    assert.equal(first.body.startPlaceName, 'Les Trois-Îlets');
-    assert.equal(first.body.endPlaceName, 'Anse Noire');
-    assert.deepEqual(first.body.startPosition, { lat: 14.5, lon: -61 });
-    assert.equal(second.body.startPlaceName, undefined);
-  });
-
-  it('converts to Signal K units', () => {
-    const [{ body }] = convertGeoJson(EXPORT).passages;
-    const point = body.trackPoints[0];
-
-    assert.equal(point.time, '2026-08-16T12:00:00.000Z');
-    assert.equal(point.sog, 2.572);
-    assert.equal(point.tws, 5.144);
-    assert.equal(point.aws, 6.173);
-    assert.equal(point.heading, 1.5708); // 450° is 90°
-    assert.equal(point.twd, 4.71239); // -90° is 270°
-    assert.equal(point.cog, 1.5708);
-    assert.equal(point.awa, -2.0944);
-    assert.equal(body.observations[0].airTemp, 300);
-  });
-
-  it('gives instrument snapshots at departure, arrival and on the clock', () => {
-    const [{ body }] = convertGeoJson(EXPORT).passages;
-
-    assert.deepEqual(
-      body.observations.map((o) => [o.reason, o.time]),
-      [
-        ['entry_start', '2026-08-16T12:00:00.000Z'],
-        ['periodic', '2026-08-16T13:00:00.000Z'],
-        ['entry_end', '2026-08-16T13:20:00.000Z']
-      ]
-    );
-    const none = convertGeoJson(EXPORT, { observationIntervalMinutes: 0 }).passages[0].body;
-    assert.deepEqual(
-      none.observations.map((o) => o.reason),
-      ['entry_start', 'entry_end']
-    );
-  });
-
-  it('takes a pressure below 2000 for hectopascals', () => {
-    const [, { body }] = convertGeoJson(EXPORT).passages;
-
-    assert.equal(body.observations[1].pressure, 101300);
-  });
-
-  it('makes engine and sail periods from the status, moored not being under way', () => {
-    const [{ body }] = convertGeoJson(EXPORT).passages;
-
-    assert.deepEqual(body.propulsion, [
-      { type: 'sail', startTime: '2026-08-16T12:00:00.000Z', endTime: '2026-08-16T12:30:00.500Z' },
-      { type: 'engine', startTime: '2026-08-16T12:30:00.500Z', endTime: '2026-08-16T13:20:00.000Z' }
-    ]);
-  });
-
-  it('refuses a file that is not a FeatureCollection', () => {
-    assert.throws(() => convertGeoJson({ type: 'Feature' }), /FeatureCollection/);
+  it('refuses a file that is not a Chiplog export', () => {
+    assert.throws(() => convertPassageFile({ type: 'FeatureCollection' }), /Chiplog/);
   });
 });
 
-describe('PostgSail import through the API', () => {
+describe('POST /entries with log entries and crew', () => {
   let ctx;
 
   beforeEach(async () => {
@@ -368,40 +400,53 @@ describe('PostgSail import through the API', () => {
 
   afterEach(() => ctx.close());
 
-  it('imports every passage, and skips them all when run again', async () => {
-    const { passages } = convertGeoJson(EXPORT);
-    const log = [];
+  it('keeps a manoeuvre this logbook does not know, and ties the crew to the roster', async () => {
+    const { status } = await ctx.request(
+      'POST',
+      '/entries',
+      passage({
+        events: [{ time: at(1), type: 'manoeuvre', subtype: 'spinnaker_peel' }],
+        crew: [{ name: 'Anne' }, { name: 'anne', role: 'skipper' }]
+      })
+    );
 
-    const first = await importPassages(passages, { apiUrl: ctx.baseUrl, log: (l) => log.push(l) });
-    const again = await importPassages(passages, { apiUrl: ctx.baseUrl });
+    assert.equal(status, 201);
+    const { body: events } = await ctx.request('GET', '/entries/1/events');
+    assert.equal(events.items[0].subtype, 'spinnaker_peel');
+    assert.equal(events.items[0].source, 'manual');
+    const { body: entry } = await ctx.request('GET', '/entries/1');
+    assert.equal(entry.crew.length, 1);
+    const { body: roster } = await ctx.request('GET', '/crew');
+    assert.equal(roster.total, 1);
+  });
 
-    assert.deepEqual(first, { imported: 2, alreadyThere: 0, failed: null });
-    assert.deepEqual(again, { imported: 0, alreadyThere: 2, failed: null });
-    assert.match(log[0], /^\[1\/2\] Les Trois-Îlets → Anse Noire .*imported as entry 1$/);
+  it('drops a client reference already used in this logbook', async () => {
+    await ctx.request('POST', '/entries', {
+      ...bare(0, 1),
+      events: [{ time: at(0.5), type: 'text_annotation', comment: 'a', clientRef: 'x' }]
+    });
+    const { status } = await ctx.request('POST', '/entries', {
+      ...bare(2, 3),
+      events: [{ time: at(2.5), type: 'text_annotation', comment: 'b', clientRef: 'x' }]
+    });
+
+    assert.equal(status, 201);
+    const { body } = await ctx.request('GET', '/entries/2/events');
+    assert.equal(body.items[0].clientRef, null);
+  });
+
+  it('refuses a correction, an entry out of the passage, and an empty note', async () => {
+    const attempts = [
+      [{ time: at(1), type: 'manual_correction', payload: {} }, /events\[0\]\.type/],
+      [{ time: at(3), type: 'text_annotation', comment: 'late' }, /events\[0\]\.time/],
+      [{ time: at(1), type: 'text_annotation' }, /events\[0\]: .*comment/]
+    ];
+    for (const [event, message] of attempts) {
+      const { status, body } = await ctx.request('POST', '/entries', passage({ events: [event] }));
+      assert.equal(status, 400);
+      assert.match(body.error.message, message);
+    }
     const { body } = await ctx.request('GET', '/entries');
-    assert.equal(body.total, 2);
-    const entry = body.items.at(-1);
-    assert.equal(entry.startPlaceName, 'Les Trois-Îlets');
-    assert.equal(entry.engineDuration, 3000);
-    assert.equal(entry.sailDuration, 1800);
-  });
-
-  it('stops at a failure other than an overlap', async () => {
-    const { passages } = convertGeoJson(EXPORT);
-    passages[0].body.propulsion = [{ type: 'steam', startTime: 'x', endTime: 'y' }];
-
-    const summary = await importPassages(passages, { apiUrl: ctx.baseUrl });
-
-    assert.equal(summary.imported, 0);
-    assert.match(summary.failed, /^\[1\/2\] .*HTTP 400 /);
-  });
-
-  it('reports a server that cannot be reached', async () => {
-    const { passages } = convertGeoJson(EXPORT);
-
-    const summary = await importPassages(passages, { apiUrl: 'http://127.0.0.1:1/api' });
-
-    assert.equal(summary.imported, 0);
-    assert.match(summary.failed, /^\[1\/2\]/);
+    assert.equal(body.total, 0);
   });
 });

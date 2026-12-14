@@ -33,8 +33,9 @@ plugin through the Signal K appstore.
 - **Evolution.** A field or a route added stays in `v1`; a breaking change makes a `v2`, with `v1` kept alongside for a
   transition period.
 - **Discovery.** [`GET /state`](#get-state--readonly) gives `apiVersions` (`[1]`), `pluginVersion` and `features`:
-  `plans`, `defects`, `changes`, `endTanks` (2.16), `planCompanion` (2.17), `propulsionSwitch` — what was added to `v1`
-  after it first shipped (2.15). `schemaVersion` stays the database's migration level, not an API version.
+  `plans`, `defects`, `changes`, `endTanks` (2.16), `planCompanion` (2.17), `propulsionSwitch`, `importEvents` (2.23) —
+  what was added to `v1` after it first shipped (2.15). `schemaVersion` stays the database's migration level, not an API
+  version.
 - **Unknown fields** are still refused with `400`. A client therefore sends a field or calls a route of a feature only
   once `features` names it, and reads a response field it does not know as optional. Against an older plugin, a feature
   missing from `features` stays on the client's side, with a word to the user, rather than failing.
@@ -114,7 +115,7 @@ What the UI needs to render its header, in one call.
   "logbookId": "37ff7ef8-28e8-4a28-9277-c34df9391976",
   "apiVersions": [1],
   "pluginVersion": "2.17.0",
-  "features": ["plans", "defects", "changes", "endTanks", "planCompanion", "propulsionSwitch"]
+  "features": ["plans", "defects", "changes", "endTanks", "planCompanion", "propulsionSwitch", "importEvents"]
 }
 ```
 
@@ -302,9 +303,9 @@ passage's recorded crew.
 
 ### `POST /entries` — admin
 
-Adds a finished passage recorded elsewhere, such as another logbook's export — SPEC §4.15. `scripts/import-postgsail.js`
-uses it to bring in a PostgSail export. One passage per request, all or nothing: `201` with the entry as
-[`GET /entries/:id`](#get-entriesid--readonly) gives it.
+Adds a finished passage recorded elsewhere, such as another logbook's export, with its log entries and crew — SPEC
+§4.15. The webapp's Import page uses it for Chiplog JSON exports. One passage per request, all or nothing: `201` with
+the entry as [`GET /entries/:id`](#get-entriesid--readonly) gives it.
 
 ```json
 {
@@ -346,6 +347,15 @@ uses it to bring in a PostgSail export. One passage per request, all or nothing:
   [`GET /entries/:id/observations`](#get-entriesidobservations--readonly).
 - `propulsion` periods take `type` (`engine` or `sail`), `startTime` and `endTime`. The entry's `engineDuration` and
   `sailDuration` are worked out from them.
+- `events` (feature `importEvents`) are the passage's log entries, shaped as in
+  [`GET /entries/:id/events`](#get-entriesidevents--readonly): `time`, `type`, and optionally `subtype`, `position`,
+  `comment`, `payload`, `source` (`auto` or `manual`, default `manual`) and `clientRef`. Any type but
+  `manual_correction`, whose payload points at rows of the logbook it was made in. A note needs its `comment` and a
+  drawing its `payload.strokes`, as for `POST /entries/:id/events`; a manoeuvre's `subtype` is kept even when this
+  logbook has no such manoeuvre type. A `clientRef` already used here is dropped rather than refused.
+- `crew` (feature `importEvents`) is who was aboard: `name` and optionally `role`. Each is tied to the roster member of
+  the same name, the roster gaining whoever it lacks, as with [`PUT /entries/:id/crew`](#put-entriesidcrew--readwrite);
+  a name given twice counts once.
 - Every time in the lists must fall between `startTime` and `endTime`.
 - **Names.** A place name is kept as given. With a position, it is tied to the known place within the matching radius
   (`placeMatchRadius`), else to one of the same name within 500 m, else a new place is made of it (`source: "manual"`),

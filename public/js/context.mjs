@@ -39,7 +39,8 @@ function parseRoute(hash) {
   if (animation) {
     return { name: 'animation', ...animation };
   }
-  return hash === '#/replay' ? { name: 'replay' } : { name: 'log' };
+  // `#/replay` is where the page was before it took the file import in.
+  return hash === '#/import' || hash === '#/replay' ? { name: 'import' } : { name: 'log' };
 }
 
 // What the views have left behind, shared by all of them: one logbook, one

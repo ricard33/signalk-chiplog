@@ -7,7 +7,7 @@ export const MESSAGES = {
     'nav.log': 'Logbook',
     'nav.statistics': 'Statistics',
     'nav.export': 'Export',
-    'nav.replay': 'Retrospective',
+    'nav.import': 'Import',
     'nav.animation': 'Animation',
     'footer.attribution':
       'Map data and place names © OpenStreetMap contributors (ODbL) · Seamarks © OpenSeaMap',
@@ -529,6 +529,20 @@ export const MESSAGES = {
     'cloud.expired': 'The code expired before it was used. Ask for a new one.',
     'cloud.pairingFailed': 'Pairing failed: {message}',
 
+    'import.title': 'Import',
+    'import.filesTitle': 'From files',
+    'import.filesIntro':
+      'Add passages from the JSON export of a Chiplog logbook — another boat’s, or this one’s before a reinstallation — with their track, log entries and crew. A passage already in the logbook, or overlapping one, is left as it is, so the same file can be imported again.',
+    'import.found': 'passages: {count}, log entries: {events}',
+    'import.skipped': '(left out, still under way: {count})',
+    'import.unreadable': 'cannot be read: {message}',
+    'import.start': 'Import ({count})',
+    'import.progress': 'Passages sent: {done} of {total}',
+    'import.done': 'Import finished — imported: {imported}, already in the logbook: {already}.',
+    'import.cancelled':
+      'Import cancelled — imported: {imported}, already in the logbook: {already}.',
+    'import.stoppedAt': 'Stopped at {passage}:',
+
     'replay.title': 'Retrospective analysis',
     'replay.intro':
       'Reconstruct past passages for a date range from the history the boat already records, using the same detection Chiplog runs live — for passages made before the plugin was installed or running.',
@@ -692,7 +706,7 @@ export const MESSAGES = {
     'nav.log': 'Journal',
     'nav.statistics': 'Statistiques',
     'nav.export': 'Export',
-    'nav.replay': 'Rétrospective',
+    'nav.import': 'Import',
     'nav.animation': 'Animation',
     'footer.attribution':
       'Données cartographiques et noms de lieux © contributeurs OpenStreetMap (ODbL) · Balisage © OpenSeaMap',
@@ -1224,6 +1238,19 @@ export const MESSAGES = {
     'cloud.paired': 'Appairé avec {vessel} : la sauvegarde est active.',
     'cloud.expired': 'Le code a expiré sans avoir été utilisé. Demandez-en un nouveau.',
     'cloud.pairingFailed': 'L’appairage a échoué : {message}',
+
+    'import.title': 'Import',
+    'import.filesTitle': 'Depuis des fichiers',
+    'import.filesIntro':
+      'Ajoute des navigations depuis l’export JSON d’un journal Chiplog — celui d’un autre bateau, ou celui-ci avant une réinstallation — avec leur trace, leurs entrées du journal et leur équipage. Une navigation déjà présente dans le journal, ou qui en chevauche une, est laissée telle quelle : le même fichier peut être importé à nouveau.',
+    'import.found': 'navigations : {count}, entrées du journal : {events}',
+    'import.skipped': '(écartées, en cours : {count})',
+    'import.unreadable': 'illisible : {message}',
+    'import.start': 'Importer ({count})',
+    'import.progress': 'Navigations envoyées : {done} sur {total}',
+    'import.done': 'Import terminé — importées : {imported}, déjà dans le journal : {already}.',
+    'import.cancelled': 'Import annulé — importées : {imported}, déjà dans le journal : {already}.',
+    'import.stoppedAt': 'Arrêt sur {passage} :',
 
     'replay.title': 'Analyse rétrospective',
     'replay.intro':

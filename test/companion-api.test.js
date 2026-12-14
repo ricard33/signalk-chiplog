@@ -50,7 +50,8 @@ describe('the versioned API', () => {
       'changes',
       'endTanks',
       'planCompanion',
-      'propulsionSwitch'
+      'propulsionSwitch',
+      'importEvents'
     ]);
     assert.equal(body.pluginVersion, require('../package.json').version);
     assert.match(body.logbookId, /^[0-9a-f-]{36}$/);
