@@ -6,6 +6,8 @@ All notable changes to Chiplog are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.23.1] - 2026-12-14
+
 ### Fixed
 
 - **No empty passage when the anchor alarm is disarmed**: signalk-autostate reports the boat under way the moment its
@@ -710,7 +712,8 @@ First release.
 - REST API under `/plugins/signalk-chiplog/api`, documented in [docs/API.md](docs/API.md).
 - Single SQLite database through Node's built-in `node:sqlite`: no native module to build.
 
-[Unreleased]: https://github.com/ricard33/signalk-chiplog/compare/v2.23.0...HEAD
+[Unreleased]: https://github.com/ricard33/signalk-chiplog/compare/v2.23.1...HEAD
+[2.23.1]: https://github.com/ricard33/signalk-chiplog/compare/v2.23.0...v2.23.1
 [2.23.0]: https://github.com/ricard33/signalk-chiplog/compare/v2.22.0...v2.23.0
 [2.22.0]: https://github.com/ricard33/signalk-chiplog/compare/v2.21.1...v2.22.0
 [2.21.1]: https://github.com/ricard33/signalk-chiplog/compare/v2.21.0...v2.21.1
