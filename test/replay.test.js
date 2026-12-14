@@ -108,6 +108,25 @@ describe('retrospective replay', () => {
     assert.ok(points.length > 1, `expected track points, got ${points.length}`);
   });
 
+  it('marks a reconstructed passage as having no summary mail to send', async () => {
+    ({ db, dataDir } = openDb());
+    const history = createHistory();
+    sailStraight(history, T0, T0 + 20 * MINUTE, 6);
+
+    await runReplay({
+      db,
+      settings: {},
+      history: (skPath, atMs) => history.read(skPath, atMs),
+      from: iso(T0),
+      to: iso(T0 + 20 * MINUTE)
+    });
+
+    const [entry] = db.prepare('SELECT id FROM log_entries').all();
+    const row = db.prepare('SELECT * FROM passage_summary_mails WHERE entry_id = ?').get(entry.id);
+    assert.equal(row.sent_at, null);
+    assert.equal(row.error, 'reconstructed by the retrospective analysis');
+  });
+
   it('logs an autopilot engagement seen in history', async () => {
     ({ db, dataDir } = openDb());
     const history = createHistory();

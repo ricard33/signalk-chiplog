@@ -5,6 +5,11 @@ import { convertPassageFile } from '../passage-files.mjs';
 import { ReplaySection } from './ReplayView.mjs';
 import { ErrorNotice } from './common.mjs';
 
+// Failures no other passage would escape: the server out of reach, the
+// plugin stopped, or no right to write to it.
+const stopsTheRun = (err) =>
+  err.code === 'network' || err.code === 'forbidden' || err.status === 503;
+
 // What a set of files holds: the passages of all of them, oldest first, and a
 // word on each file.
 async function readFiles(files) {
@@ -55,23 +60,67 @@ function FileList({ files }) {
   `;
 }
 
+// The lists a passage may lose items from, in the order they are named.
+const DISCARDED_KEYS = ['trackPoints', 'observations', 'events', 'propulsion'];
+
+function Discarded({ passages }) {
+  const { t, format } = useLocale();
+  return html`
+    <div class="notice">
+      <p>${t('import.discardedTitle')}</p>
+      <ul class="import-files">
+        ${passages.map(
+          ({ label, discarded }) => html`
+            <li>
+              <strong>${label}</strong>${' — '}
+              ${DISCARDED_KEYS.filter((key) => discarded[key] > 0)
+                .map((key) => t(`import.discarded.${key}`, { count: format.count(discarded[key]) }))
+                .join(', ')}
+            </li>
+          `
+        )}
+      </ul>
+    </div>
+  `;
+}
+
+function Failures({ failures }) {
+  const { t } = useLocale();
+  return html`
+    <div class="notice notice-error">
+      <p>${t('import.failedTitle')}</p>
+      <ul class="import-files">
+        ${failures.map(
+          ({ label, error }) => html`
+            <li><strong>${label}</strong>${' — '}${error.message}</li>
+          `
+        )}
+      </ul>
+    </div>
+  `;
+}
+
 function Outcome({ outcome }) {
   const { t, format } = useLocale();
   const counts = {
     imported: format.count(outcome.imported),
-    already: format.count(outcome.alreadyThere)
+    already: format.count(outcome.alreadyThere),
+    failed: format.count(outcome.failures.length)
   };
+  const clean = outcome.failures.length === 0 && !outcome.stopped && !outcome.cancelled;
   return html`
-    <p class=${`notice ${outcome.failed || outcome.cancelled ? '' : 'notice-ok'}`}>
+    <p class=${`notice ${clean ? 'notice-ok' : ''}`}>
       ${t(outcome.cancelled ? 'import.cancelled' : 'import.done', counts)}
     </p>
     ${
-      outcome.failed &&
+      outcome.stopped &&
       html`<p class="notice notice-error">
-          ${t('import.stoppedAt', { passage: outcome.failed.label })}
+          ${t('import.stoppedAt', { passage: outcome.stopped.label })}
         </p>
-        <${ErrorNotice} error=${outcome.failed.error} />`
+        <${ErrorNotice} error=${outcome.stopped.error} />`
     }
+    ${outcome.failures.length > 0 && html`<${Failures} failures=${outcome.failures} />`}
+    ${outcome.discarded.length > 0 && html`<${Discarded} passages=${outcome.discarded} />`}
   `;
 }
 
@@ -89,11 +138,19 @@ function FileImport() {
   };
 
   // One passage at a time, oldest first. One already on record is refused as
-  // overlapping and counted as there; anything else stops the run, since the
-  // next passage would most likely fail the same way.
+  // overlapping and counted as there; one the logbook refuses for itself is
+  // noted and the run goes on with the next. Only losing the server, or the
+  // right to write to it, stops the run: every passage after would fail alike.
   const run = async () => {
     const { passages } = found;
-    const result = { imported: 0, alreadyThere: 0, failed: null, cancelled: false };
+    const result = {
+      imported: 0,
+      alreadyThere: 0,
+      failures: [],
+      discarded: [],
+      stopped: null,
+      cancelled: false
+    };
     cancelled.current = false;
     for (const [index, passage] of passages.entries()) {
       if (cancelled.current) {
@@ -104,12 +161,17 @@ function FileImport() {
       try {
         await request('POST', '/entries', passage.body);
         result.imported += 1;
+        if (Object.keys(passage.discarded ?? {}).length > 0) {
+          result.discarded.push(passage);
+        }
       } catch (err) {
         if (err.code === 'entry_overlaps') {
           result.alreadyThere += 1;
-        } else {
-          result.failed = { label: passage.label, error: err };
+        } else if (stopsTheRun(err)) {
+          result.stopped = { label: passage.label, error: err };
           break;
+        } else {
+          result.failures.push({ label: passage.label, error: err });
         }
       }
     }

@@ -538,10 +538,17 @@ export const MESSAGES = {
     'import.unreadable': 'cannot be read: {message}',
     'import.start': 'Import ({count})',
     'import.progress': 'Passages sent: {done} of {total}',
-    'import.done': 'Import finished — imported: {imported}, already in the logbook: {already}.',
+    'import.done':
+      'Import finished — imported: {imported}, already in the logbook: {already}, not imported: {failed}.',
     'import.cancelled':
-      'Import cancelled — imported: {imported}, already in the logbook: {already}.',
+      'Import cancelled — imported: {imported}, already in the logbook: {already}, not imported: {failed}.',
     'import.stoppedAt': 'Stopped at {passage}:',
+    'import.failedTitle': 'Refused by the logbook, the others were imported:',
+    'import.discardedTitle': 'Imported without what fell outside the passage’s times:',
+    'import.discarded.trackPoints': 'track points: {count}',
+    'import.discarded.observations': 'instrument readings: {count}',
+    'import.discarded.events': 'log entries: {count}',
+    'import.discarded.propulsion': 'engine or sail periods: {count}',
 
     'replay.title': 'Retrospective analysis',
     'replay.intro':
@@ -1248,9 +1255,17 @@ export const MESSAGES = {
     'import.unreadable': 'illisible : {message}',
     'import.start': 'Importer ({count})',
     'import.progress': 'Navigations envoyées : {done} sur {total}',
-    'import.done': 'Import terminé — importées : {imported}, déjà dans le journal : {already}.',
-    'import.cancelled': 'Import annulé — importées : {imported}, déjà dans le journal : {already}.',
+    'import.done':
+      'Import terminé — importées : {imported}, déjà dans le journal : {already}, non importées : {failed}.',
+    'import.cancelled':
+      'Import annulé — importées : {imported}, déjà dans le journal : {already}, non importées : {failed}.',
     'import.stoppedAt': 'Arrêt sur {passage} :',
+    'import.failedTitle': 'Refusées par le journal, les autres ont été importées :',
+    'import.discardedTitle': 'Importées sans ce qui sortait des horaires de la navigation :',
+    'import.discarded.trackPoints': 'points de trace : {count}',
+    'import.discarded.observations': 'relevés d’instruments : {count}',
+    'import.discarded.events': 'entrées du journal : {count}',
+    'import.discarded.propulsion': 'périodes moteur ou voile : {count}',
 
     'replay.title': 'Analyse rétrospective',
     'replay.intro':

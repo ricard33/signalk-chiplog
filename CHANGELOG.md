@@ -17,6 +17,11 @@ All notable changes to Chiplog are documented here. The format follows
 
 - The **Retrospective** page is now part of the **Import** page.
 
+### Fixed
+
+- **No summary email for a reconstructed passage**: a passage the retrospective analysis rebuilds is no longer mailed,
+  even when it ended within the last week. Imported passages are not mailed either.
+
 ### Removed
 
 - The command-line passage import script: passages are imported from the **Import** page.

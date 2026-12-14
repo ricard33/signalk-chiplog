@@ -386,8 +386,65 @@ describe('Chiplog export import', () => {
     });
   });
 
+  it('leaves out what falls outside the passage, and cuts a period running past it', async () => {
+    const data = {
+      entries: [
+        {
+          entry: { startTime: at(1), endTime: at(2) },
+          trackPoints: [
+            { time: at(0.99), lat: 46, lon: -1 },
+            { time: at(1.5), lat: 46.1, lon: -1.1 },
+            { time: at(2.01), lat: 46.2, lon: -1.2 }
+          ],
+          observations: [{ time: at(2.5), reason: 'periodic' }],
+          events: [{ time: at(1.5), type: 'text_annotation', comment: 'in' }],
+          propulsion: [
+            { type: 'engine', startTime: at(0.5), endTime: at(1.5) },
+            { type: 'sail', startTime: at(2.1), endTime: at(2.5) }
+          ]
+        }
+      ]
+    };
+
+    const [{ body, discarded }] = convertPassageFile(data).passages;
+
+    assert.deepEqual(discarded, { trackPoints: 2, observations: 1, propulsion: 1 });
+    assert.deepEqual(
+      body.trackPoints.map((point) => point.time),
+      [at(1.5)]
+    );
+    assert.deepEqual(body.propulsion, [{ type: 'engine', startTime: at(1), endTime: at(1.5) }]);
+    assert.equal(body.events.length, 1);
+    const { status } = await target.request('POST', '/entries', body);
+    assert.equal(status, 201);
+  });
+
   it('refuses a file that is not a Chiplog export', () => {
     assert.throws(() => convertPassageFile({ type: 'FeatureCollection' }), /Chiplog/);
+  });
+});
+
+describe('POST /entries and the summary mail', () => {
+  let ctx;
+
+  beforeEach(async () => {
+    ctx = await startServer();
+  });
+
+  afterEach(() => ctx.close());
+
+  it('never mails a summary of an imported passage, however recent', async () => {
+    const hour = 60 * 60 * 1000;
+    const { body: entry } = await ctx.request('POST', '/entries', {
+      startTime: new Date(Date.now() - 2 * hour).toISOString(),
+      endTime: new Date(Date.now() - hour).toISOString()
+    });
+
+    const row = ctx.db
+      .prepare('SELECT * FROM passage_summary_mails WHERE entry_id = ?')
+      .get(entry.id);
+    assert.equal(row.sent_at, null);
+    assert.equal(row.error, 'imported from another logbook');
   });
 });
 

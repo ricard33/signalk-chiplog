@@ -691,6 +691,9 @@ passage file of the USB copy) — another boat's, or this one's from before a re
   and a passage still under way.
 - **Safe to repeat.** The page lists what each file holds before importing, then sends the passages oldest first; a
   passage already in the logbook, or overlapping one, is skipped, so importing the same file twice changes nothing.
+- **Nothing blocks the rest.** A passage the logbook refuses is listed at the end with the reason, and the others are
+  imported. A track point, reading or log entry dated outside its passage is left out, and the page says which passages
+  lost what.
 - Passages near a place Chiplog already knows are named the same; the countries and landmarks are then looked up in the
   background, like for any passage. Tide and weather forecasts are not fetched for passages this old.
 

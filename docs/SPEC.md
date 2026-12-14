@@ -820,12 +820,16 @@ the others to be imported.
   crew, tied to the roster by name.
 - **Not imported:** reading corrections (§4.19) — the passage comes as corrected, but a correction's record points at
   rows of the other logbook, so it could not be undone here — and a passage still under way, which has no end. A track
-  point whose position was discarded as erroneous is left out.
+  point whose position was discarded as erroneous is left out, and so is anything — track point, instrument reading, log
+  entry — dated outside the passage's start and end, which the API would refuse; an engine or sail period running past
+  them is cut at them. The page lists, once done, the passages imported without something and how many of each.
 - **Places.** A name is tied to the known place within the matching radius, else to one of the same name within 500 m —
   an anchorage is not left at the same spot twice — else made a place of its own.
 - **Safe to repeat.** The API refuses a passage that overlaps one on record (`409 entry_overlaps`); the page counts it
-  as already there and goes on, so an import interrupted by the network is finished by running it again. Any other
-  failure stops the run, since the next passage would most likely fail the same way.
+  as already there and goes on, so an import interrupted by the network is finished by running it again.
+- **One refused passage does not stop the others.** A passage the logbook refuses for another reason is noted, with the
+  reason, and the import goes on with the next; the page lists them once done. Only losing the server, the plugin
+  stopping or a refused authorisation stops the run, since every passage after would fail the same way.
 - **Administrator only**, like deleting a passage.
 - **Imported passages are final.** They are closed by neither detection nor the crew, so a departure soon after one
   never reopens it (§4.2). Their landmarks are fetched like any other passage's (§4.13); their tide and weather
@@ -839,8 +843,9 @@ the day's run without opening the webapp.
 - **When.** A passage closes the moment the vessel stops, but getting under way again within `stopClosureMinutes`
   carries it on (§4.2). The summary therefore waits out that window: a passage becomes due one once it has been closed
   for longer than the tolerance, and a passage reopened in the meantime has any summary already sent forgotten and is
-  summarised afresh when it really ends. A passage still under way is never summarised, and neither is one closed by the
-  import (§4.15) or reconstructed by the replay (§4.10) — both are already older than the window below.
+  summarised afresh when it really ends. A passage still under way is never summarised. A summary is news of a passage
+  just sailed, so a passage imported (§4.15), reconstructed by the retrospective analysis (§4.10) or restored from the
+  online backup (§4.17) never gets one, however recent its dates: it is recorded as dealt with as it is written.
 - **What it says.** The map of the track, then the departure and the arrival with their place and local date and time,
   the distance, the duration, the time under way, the time under engine and under sail, the average and maximum speed,
   and the maximum wind. The wording, the units and the figures are the webapp's own (`public/js/i18n.mjs`,
