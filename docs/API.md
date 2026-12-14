@@ -111,7 +111,7 @@ What the UI needs to render its header, in one call.
   "propulsion": "engine",
   "engines": [{ "id": "port", "running": true }],
   "stateIssue": null,
-  "schemaVersion": 26,
+  "schemaVersion": 27,
   "logbookId": "37ff7ef8-28e8-4a28-9277-c34df9391976",
   "apiVersions": [1],
   "pluginVersion": "2.17.0",

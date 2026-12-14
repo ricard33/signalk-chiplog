@@ -70,7 +70,8 @@ describe('the weather observation shortcut', () => {
       db.prepare(
         "INSERT INTO manoeuvre_types (key, label, sort_order, builtin) VALUES ('lock', 'Lock', 110, 0)"
       ).run();
-      db.exec(`PRAGMA user_version = ${latest - 1}`);
+      // The schema version that migration starts from.
+      db.exec('PRAGMA user_version = 25');
       db.close();
 
       ({ db } = openDatabase(dataDir));
@@ -81,6 +82,62 @@ describe('the weather observation shortcut', () => {
       assert.equal(row.enabled, 1);
       assert.equal(row.sort_order, 120);
       assert.equal(db.prepare('PRAGMA user_version').get().user_version, latest);
+      db.close();
+    } finally {
+      fs.rmSync(dataDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('departures and arrivals geocoding gave up on', () => {
+  it('are asked about again, unless the crew or a place named them', () => {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'chiplog-db-'));
+    try {
+      let { db } = openDatabase(dataDir);
+      const latest = db.prepare('PRAGMA user_version').get().user_version;
+      const now = '2026-12-14T12:00:00.000Z';
+      const insert = db.prepare(
+        `INSERT INTO log_entries (state, start_time, end_time, start_lat, start_lon, start_place_name,
+           start_place_pending, end_lat, end_lon, end_place_name, end_place_pending, created_at,
+           updated_at)
+         VALUES ('closed', ?, ?, ?, ?, ?, 0, ?, ?, ?, 0, ?, ?)`
+      );
+      const icacos = insert.run(
+        now,
+        now,
+        18.3263,
+        -65.6536,
+        'Fajardo',
+        18.3863,
+        -65.5936,
+        '18.3863N 65.5936W',
+        now,
+        now
+      ).lastInsertRowid;
+      const typed = insert.run(
+        now,
+        now,
+        46.05,
+        1.6,
+        '46.0500N 1.6000E',
+        -16.8,
+        179.9999,
+        'Off the reef',
+        now,
+        now
+      ).lastInsertRowid;
+      db.exec(`PRAGMA user_version = ${latest - 1}`);
+      db.close();
+
+      ({ db } = openDatabase(dataDir));
+      const pending = (id) =>
+        db
+          .prepare(
+            'SELECT start_place_pending AS start, end_place_pending AS end FROM log_entries WHERE id = ?'
+          )
+          .get(id);
+      assert.deepEqual({ ...pending(icacos) }, { start: 0, end: 1 });
+      assert.deepEqual({ ...pending(typed) }, { start: 1, end: 0 });
       db.close();
     } finally {
       fs.rmSync(dataDir, { recursive: true, force: true });

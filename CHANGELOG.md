@@ -6,6 +6,13 @@ All notable changes to Chiplog are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Anchorages off an islet get its name**: off Cayo Icacos, Puerto Rico, the geocoding service named nothing nearer
+  than the state, so the stop kept its coordinates. Away from any town, a departure or arrival with no bay is now named
+  for the islet it lies off. Departures and arrivals still named from their coordinates are looked up once more after
+  the update.
+
 ## [2.23.1] - 2026-12-14
 
 ### Fixed

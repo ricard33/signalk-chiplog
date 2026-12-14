@@ -10,6 +10,7 @@ const {
   createPlaceNamer,
   GEOCODING_DEFAULTS,
   pickBay,
+  pickIsland,
   pickName
 } = require('../lib/place-names');
 const { createBoat, addPlace } = require('./boat');
@@ -83,6 +84,55 @@ const BAY_OF_BISCAY = {
   address: { bay: 'Golfe de Gascogne' }
 };
 
+// Anchored off Playa Icacos, Puerto Rico (2026-12-14): the reverse lookup names only the state,
+// the natural layer nothing; a search for islands in a box around the boat finds Cayo Icacos,
+// mapped as an outline the boat lies at the western tip of, among islands mapped as points.
+const ICACOS_POSITION = { lat: 18.3863, lon: -65.5936 };
+const PUERTO_RICO = {
+  category: 'boundary',
+  type: 'administrative',
+  name: 'Puerto Rico',
+  address: { state: 'Puerto Rico', country: 'United States', country_code: 'us' }
+};
+const ISLANDS_OFF_FAJARDO = [
+  {
+    osm_type: 'node',
+    category: 'place',
+    type: 'island',
+    name: 'Las Cucarachas',
+    lat: '18.4005059',
+    lon: '-65.6115505',
+    boundingbox: ['18.0805059', '18.7205059', '-65.9315505', '-65.2915505']
+  },
+  {
+    osm_type: 'node',
+    category: 'place',
+    type: 'island',
+    name: 'Cayo Obispo',
+    lat: '18.3847592',
+    lon: '-65.5811446',
+    boundingbox: ['18.0647592', '18.7047592', '-65.9011446', '-65.2611446']
+  },
+  {
+    osm_type: 'way',
+    category: 'place',
+    type: 'island',
+    name: 'Cayo Icacos',
+    lat: '18.3867451',
+    lon: '-65.5876640',
+    boundingbox: ['18.3820133', '18.3914643', '-65.5936188', '-65.5823442']
+  }
+];
+const MAIN_ISLAND = {
+  osm_type: 'relation',
+  category: 'place',
+  type: 'island',
+  name: 'Puerto Rico',
+  lat: '18.2214242',
+  lon: '-66.4306222',
+  boundingbox: ['17.88', '18.52', '-67.27', '-65.58']
+};
+
 const MINUTE = 60 * 1000;
 
 function jsonResponse(body, status = 200) {
@@ -144,6 +194,32 @@ describe('place names', () => {
     it('is not taken from a feature that is not a bay', () => {
       assert.equal(pickBay({ ...FRANCIS_BAY, type: 'peak' }, FRANCIS_BAY_POSITION), null);
       assert.equal(pickBay(null, FRANCIS_BAY_POSITION), null);
+    });
+  });
+
+  describe('an island', () => {
+    it('names the anchorage off it, the nearest of those around', () => {
+      assert.equal(pickIsland(ISLANDS_OFF_FAJARDO, ICACOS_POSITION), 'Cayo Icacos');
+    });
+
+    it('is taken from a point when the boat is close to it', () => {
+      assert.equal(pickIsland(ISLANDS_OFF_FAJARDO, { lat: 18.3847, lon: -65.5781 }), 'Cayo Obispo');
+    });
+
+    it('is not taken when the boat is more than a kilometre off', () => {
+      assert.equal(pickIsland(ISLANDS_OFF_FAJARDO, { lat: 18.37, lon: -65.55 }), null);
+    });
+
+    it('is not taken when it is a large island', () => {
+      assert.equal(pickIsland([MAIN_ISLAND], { lat: 18.3, lon: -65.6 }), null);
+    });
+
+    it('is not taken from anything but an island or islet', () => {
+      assert.equal(
+        pickIsland([{ ...ISLANDS_OFF_FAJARDO[2], type: 'beach' }], ICACOS_POSITION),
+        null
+      );
+      assert.equal(pickIsland({ error: 'Unable to geocode' }, ICACOS_POSITION), null);
     });
   });
 
@@ -328,9 +404,73 @@ describe('online geocoding', () => {
     });
   });
 
+  describe('off an islet', () => {
+    const searchFor = (islands, islets) => (url) => {
+      const { pathname, searchParams } = new URL(url);
+      if (pathname.endsWith('/search')) {
+        return jsonResponse(searchParams.get('q') === 'island' ? islands : islets);
+      }
+      return jsonResponse(
+        searchParams.get('layer') === 'natural' ? { error: 'Unable to geocode' } : PUERTO_RICO
+      );
+    };
+
+    it('is named for the island, found by a search around the boat', async () => {
+      const id = pendingDeparture(ICACOS_POSITION);
+      answer = searchFor(ISLANDS_OFF_FAJARDO, []);
+
+      const result = await namer().resolveNext();
+
+      assert.equal(result.outcome, 'resolved');
+      assert.equal(entry(id).start_place_name, 'Cayo Icacos');
+      assert.equal(places()[0].country_code, 'US');
+      assert.equal(requests.length, 3, 'the islets are not asked about');
+      const search = requests[2].url;
+      assert.equal(search.pathname, '/search');
+      assert.equal(search.searchParams.get('q'), 'island');
+      assert.equal(search.searchParams.get('bounded'), '1');
+      const [west, north, east, south] = search.searchParams.get('viewbox').split(',').map(Number);
+      assert.ok(west < ICACOS_POSITION.lon && ICACOS_POSITION.lon < east);
+      assert.ok(south < ICACOS_POSITION.lat && ICACOS_POSITION.lat < north);
+    });
+
+    it('is named for an islet when no island is near', async () => {
+      const id = pendingDeparture(ICACOS_POSITION);
+      answer = searchFor([ISLANDS_OFF_FAJARDO[0]], [{ ...ISLANDS_OFF_FAJARDO[2], type: 'islet' }]);
+
+      await namer().resolveNext();
+
+      assert.equal(entry(id).start_place_name, 'Cayo Icacos');
+      assert.equal(requests.length, 4);
+      assert.equal(requests[3].url.searchParams.get('q'), 'islet');
+    });
+
+    it('keeps the barrio when no island is near, as before', async () => {
+      const id = pendingDeparture(ICACOS_POSITION);
+      answer = (url) =>
+        new URL(url).pathname.endsWith('/search') ? jsonResponse([]) : jsonResponse(CULEBRITA);
+
+      await namer().resolveNext();
+
+      assert.equal(entry(id).start_place_name, 'Culebra (Fraile)');
+      assert.equal(requests.length, 4);
+    });
+
+    it('keeps the name pending when the search fails', async () => {
+      const id = pendingDeparture(ICACOS_POSITION);
+      answer = (url) =>
+        new URL(url).pathname.endsWith('/search') ? jsonResponse({}, 503) : searchFor([], [])(url);
+
+      const result = await namer().resolveNext();
+
+      assert.equal(result.outcome, 'failed');
+      assert.equal(entry(id).start_place_pending, 1);
+    });
+  });
+
   it('keeps the coordinates, and stops asking, when there is nothing to name', async () => {
     const id = pendingDeparture({ lat: 46.05, lon: -1.6 });
-    answer = () => jsonResponse(OPEN_SEA);
+    answer = (url) => jsonResponse(new URL(url).pathname.endsWith('/search') ? [] : OPEN_SEA);
 
     const service = namer();
     assert.equal((await service.resolveNext()).outcome, 'no_result');

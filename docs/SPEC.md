@@ -455,23 +455,31 @@ the name it recorded.
 - **The service** is any Nominatim-compatible endpoint (`geocodingUrl`), the public OpenStreetMap instance by default.
   `geocodingEnabled` turns lookups off for privacy; pending names then keep their coordinates until corrected, and are
   looked up if it is turned back on. Its usage policy is respected: an identifying `User-Agent`, at most one request
-  every 2 seconds, and two requests per new place (see _Choosing the name_), none for a place already known.
+  every 2 seconds, and two to four requests per new place (see _Choosing the name_), none for a place already known.
 - **Offline is normal.** A failed request keeps the name pending and retries after 5 minutes, doubling up to an hour, so
   names fill in once the boat is back in range.
 - **Choosing the name.** Near a marina Nominatim answers with the quay's road, and at sea with a bare administrative
   boundary; neither is a logbook place name. The name is the settlement with its district when there is one — "La
   Rochelle (Les Minimes)" — or a marina's or harbour's own name when that is what was found. Where there is no
   settlement but a district, the county it lies in goes with it: Puerto Rico's barrios sit directly under a municipality
-  Nominatim files as a county, so off Isla Culebrita the name is "Culebra (Fraile)" — the island itself is drawn as
-  coastline in OpenStreetMap, which Nominatim does not index. A county alone is too coarse (a French département) and
-  names nothing. No settlement and no district is a final answer: the coordinates stay, and the position is not asked
-  about again.
+  Nominatim files as a county, so "Culebra (Fraile)" is the name of last resort off Isla Culebrita (but see _An
+  anchorage off an islet_). A county alone is too coarse (a French département) and names nothing. No settlement,
+  district, bay or island is a final answer: the coordinates stay, and the position is not asked about again — unless a
+  later version learns to name more, as schema migration 27 did for islets, putting every departure and arrival still
+  named from its coordinates (and from no place) back in the queue.
 - **An anchorage is named for its bay.** The settlement can be miles from where the boat lies — Francis Bay and Coral
   Bay, on St John, are not the same place. Unless a marina or harbour was found, a second request asks Nominatim for the
   nearest natural feature (`layer=natural`, about a second after the first), and a `bay` or `cove` it names is the place
   name — "Francis Bay" — when the boat is within 2 km of its centre and it spans no more than 0.1° (a gulf names
   nothing). Otherwise the settlement stands. A service that ignores `layer` simply never answers with a bay. A failure
   of the second request keeps the name pending, like the first.
+- **An anchorage off an islet is named for it.** Nominatim's reverse lookup never answers with an island, even from the
+  middle of one: off Cayo Icacos, Puerto Rico, it names only the state. When the first answer has no settlement (city,
+  town, village, hamlet…) and no bay was found, Nominatim is searched for `island`, then — if none will do — `islet`,
+  within a box of about 3 km around the boat (`bounded`), and the nearest one the boat lies within 1 km of is the place
+  name: within 1 km of its outline's bounding box, or of its point when it is mapped as one; an island spanning more
+  than 0.05° (Puerto Rico, Ré, St John) names nothing. Near a settlement no search is made, so an islet off a harbour
+  does not take the town's place. A failure of a search keeps the name pending, like the others.
 - **The places table is the cache.** Each geocoded name becomes a place with `source: geocoding`, so the next departure
   or arrival within the radius is named from it with no request — and a crew correction of that name (`source: manual`)
   wins from then on.
